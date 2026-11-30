@@ -27,6 +27,7 @@ export type QuotationDocument = {
   items: {
     code: string | null; name: string; quantityMilli: number; unit: string; unitPriceSatang: number;
     discountType: "NONE" | "PERCENT" | "AMOUNT"; discountValue: number; discountSatang: number; netSatang: number;
+    packSize?: string | null; // absent in snapshots saved before the field existed
   }[];
   subtotalSatang: number;
   billDiscountType: "NONE" | "PERCENT" | "AMOUNT";
@@ -47,6 +48,7 @@ const LABELS = {
     branch: (c: string) => `สาขาที่ ${c}`, tel: "โทร", email: "อีเมล", customer: "ลูกค้า", contact: "ผู้ติดต่อ",
     number: "เลขที่", date: "วันที่", validUntil: "ยืนราคาถึง", validity: (d: number) => `${d} วัน`, payment: "เงื่อนไขการชำระเงิน",
     credit: (d: number) => `เครดิต ${d} วัน`, cash: "เงินสด", seller: "พนักงานขาย",
+    packSize: "ขนาดบรรจุ",
     no: "ลำดับ", code: "รหัส", item: "รายการ", qty: "จำนวน", unit: "หน่วย", price: "ราคา/หน่วย", discount: "ส่วนลด", amount: "จำนวนเงิน",
     subtotal: "รวมเป็นเงิน", billDiscount: "ส่วนลดท้ายบิล", afterDiscount: "ยอดหลังหักส่วนลด", vat: (r: string) => `ภาษีมูลค่าเพิ่ม ${r}%`,
     total: "ยอดรวมทั้งสิ้น", words: "ตัวอักษร", note: "หมายเหตุ", terms: "เงื่อนไข",
@@ -58,6 +60,7 @@ const LABELS = {
     branch: (c: string) => `Branch ${c}`, tel: "Tel", email: "Email", customer: "Customer", contact: "Attention",
     number: "No.", date: "Date", validUntil: "Valid until", validity: (d: number) => `${d} days`, payment: "Payment terms",
     credit: (d: number) => `${d} days credit`, cash: "Cash", seller: "Salesperson",
+    packSize: "Packing",
     no: "No.", code: "Code", item: "Description", qty: "Qty", unit: "Unit", price: "Unit price", discount: "Discount", amount: "Amount",
     subtotal: "Subtotal", billDiscount: "Discount", afterDiscount: "After discount", vat: (r: string) => `VAT ${r}%`,
     total: "Grand total", words: "Amount in words", note: "Note", terms: "Terms and conditions",
@@ -102,7 +105,7 @@ export function renderQuotationHtml(doc: QuotationDocument, fontCss: string): st
       <tr>
         <td class="c">${i + 1}</td>
         <td class="code">${esc(it.code)}</td>
-        <td class="desc">${esc(it.name)}</td>
+        <td class="desc">${esc(it.name)}${it.packSize ? `<div class="pack">${L.packSize}: ${esc(it.packSize)}</div>` : ""}</td>
         <td class="r">${esc(formatQuantity(it.quantityMilli))}</td>
         <td class="c">${esc(it.unit)}</td>
         <td class="r">${formatSatang(it.unitPriceSatang)}</td>
@@ -148,7 +151,7 @@ table.items td { border-left: 1px solid #999; border-right: 1px solid #999; padd
 table.items tbody tr:last-child td { border-bottom: 1px solid #999; }
 table.items tr { page-break-inside: avoid; }
 td.c { text-align: center; } td.r { text-align: right; white-space: nowrap; } td.code { font-size: 9pt; white-space: nowrap; }
-td.desc { word-break: break-word; }
+td.desc { word-break: break-word; } td.desc .pack { font-size: 9pt; color: #555; }
 .summary { display: grid; grid-template-columns: 1fr 260px; gap: 8px; margin-top: 8px; page-break-inside: avoid; }
 table.totals { width: 100%; border-collapse: collapse; }
 table.totals td { padding: 3px 6px; border: 1px solid #999; }

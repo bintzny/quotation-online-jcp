@@ -52,6 +52,7 @@ export async function editorInitialFromQuotation(q: QuotationView): Promise<{ in
     name: it.name,
     unit: it.unit,
     isService: it.isService,
+    packSize: it.packSize ?? "",
     quantity: String(it.quantityMilli / 1000),
     unitPrice: satangToInput(it.unitPriceSatang),
     listPriceSatang: it.listPriceSatang ?? undefined,

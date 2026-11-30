@@ -95,6 +95,7 @@ export type ResolvedLine = {
   name: string;
   unit: string;
   isService: boolean;
+  packSize: string | null;
   quantityMilli: number;
   unitPriceSatang: number;
   listPriceSatang: number | null;
@@ -205,7 +206,7 @@ export async function resolveQuotation(
       lineErrors[i] = errs;
       return;
     }
-    lines.push({ ...base, quantityMilli: quantityMilli!, unitPriceSatang: unitPriceSatang!, discount: discount! });
+    lines.push({ ...base, packSize: item.packSize || null, quantityMilli: quantityMilli!, unitPriceSatang: unitPriceSatang!, discount: discount! });
   });
 
   const billDiscount = parseDiscount(d.billDiscount);

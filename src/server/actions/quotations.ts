@@ -143,6 +143,7 @@ function itemsData(r: Resolved) {
       name: l.name,
       unit: l.unit,
       isService: l.isService,
+      packSize: l.packSize,
       quantityMilli: l.quantityMilli,
       unitPriceSatang: l.unitPriceSatang,
       listPriceSatang: l.listPriceSatang,
@@ -512,6 +513,7 @@ export async function copyQuotationAction(id: string): Promise<QuotationFormStat
       productId: it.productId ?? undefined,
       name: it.productId ? "" : it.name,
       unit: it.productId ? "" : it.unit,
+      packSize: it.packSize ?? "",
       quantity: String(it.quantityMilli / 1000),
       unitPrice: satangToInput(it.productId ? products.get(it.productId)!.listPriceSatang : it.unitPriceSatang),
       discount: {

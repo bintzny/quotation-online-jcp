@@ -6,7 +6,7 @@ import { DownloadIcon } from "lucide-react";
 import type { ImportResult } from "@/server/actions/imports";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, NativeSelect } from "@/components/form";
+import { Field, fileInputClass, NativeSelect } from "@/components/form";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export function ImportCard({
@@ -77,7 +77,7 @@ export function ImportCard({
             type="file"
             accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-sm file:mr-3 file:rounded-md file:border file:bg-muted file:px-3 file:py-2"
+            className={fileInputClass}
           />
         </Field>
         <div className="flex flex-wrap gap-2">

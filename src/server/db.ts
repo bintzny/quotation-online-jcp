@@ -3,7 +3,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
 // One PrismaClient (one connection pool) per process; reused across hot reloads in dev.
-const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+// `ctor` remembers which generated client built it: after `prisma generate` (a schema change) hot
+// reload loads a new PrismaClient class, and the cached instance from the old one would reject the
+// new columns ("Unknown argument …") until the dev server was restarted.
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient; prismaCtor?: typeof PrismaClient };
 
 // The adapter sends and reads timestamps as UTC wall-clock values without a zone, so the session
 // must run in UTC; otherwise a server whose default zone is Asia/Bangkok stores every time 7 hours off
@@ -13,6 +16,12 @@ function createClient() {
   return new PrismaClient({ adapter });
 }
 
-export const prisma = globalForPrisma.prisma ?? createClient();
+const cached = globalForPrisma.prismaCtor === PrismaClient ? globalForPrisma.prisma : undefined;
+if (!cached && globalForPrisma.prisma) void globalForPrisma.prisma.$disconnect().catch(() => {}); // close the stale pool
 
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+export const prisma = cached ?? createClient();
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+  globalForPrisma.prismaCtor = PrismaClient;
+}

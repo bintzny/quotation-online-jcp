@@ -75,6 +75,7 @@ export async function buildQuotationDocument(
       name: en ? it.nameEn || it.name : it.name,
       quantityMilli: it.quantityMilli,
       unit: it.unit,
+      packSize: it.packSize,
       unitPriceSatang: it.unitPriceSatang,
       discountType: it.discountType,
       discountValue: Number(it.discountValue),

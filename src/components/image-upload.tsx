@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { FormState } from "@/server/actions/form-state";
 import { FormStatus } from "@/components/form-status";
+import { fileInputClass } from "@/components/form";
 import { Button } from "@/components/ui/button";
 
 /** Upload / replace / remove one image (logo or signature) with a preview. */
@@ -58,7 +59,7 @@ export function ImageUpload({
             accept="image/png,image/jpeg"
             aria-label={label}
             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-sm file:mr-3 file:rounded-md file:border file:bg-muted file:px-3 file:py-2"
+            className={fileInputClass}
           />
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={send} disabled={!file || pending}>

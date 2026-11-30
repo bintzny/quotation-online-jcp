@@ -529,6 +529,7 @@
     "lineFields": {
       "product": "Product",
       "name": "Item",
+      "packSize": "Pack size",
       "unit": "Unit",
       "quantity": "Qty",
       "unitPrice": "Unit price",
@@ -544,6 +545,7 @@
     "addCustomLine": "Add free-typed item",
     "productSearch": "Search product code or name",
     "noProductFound": "No products found",
+    "packSizePlaceholder": "e.g. 72 rolls/carton",
     "productPickerPlaceholder": "Type a product code or name",
     "customerSearch": "Search customer name, tax ID or Express code",
     "customerSearchHint": "Only customers you manage and customers without a salesperson are shown",

@@ -154,6 +154,7 @@ export const quotationLineSchema = z.object({
   productId: z.preprocess(emptyToUndefined, z.string().max(40).optional()),
   name: z.string().trim().max(300, "tooLong").default(""), // custom lines only
   unit: z.string().trim().max(30, "tooLong").default(""), // custom lines only
+  packSize: z.string().trim().max(60, "tooLong").default(""), // optional free text, e.g. "72 ม้วน/ลัง"
   quantity: z.string().trim().max(20),
   unitPrice: z.string().trim().max(20),
   discount: discountInput,

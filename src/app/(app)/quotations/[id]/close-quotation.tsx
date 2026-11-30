@@ -9,7 +9,7 @@ import type { FormState } from "@/server/actions/form-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Field } from "@/components/form";
+import { Field, fileInputClass } from "@/components/form";
 import { FormStatus, useFieldError } from "@/components/form-status";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -93,7 +93,7 @@ export function CloseQuotation({ id, version, today, amount }: { id: string; ver
                 <Input id="po-date" type="date" max={today} value={won.poDate} onChange={(e) => setWon({ ...won, poDate: e.target.value })} />
               </Field>
               <Field label={t("poFile")} htmlFor="po-file" hint={t("poFileHint")} error={fileError ? tv(fileError) : wonErr("file")}>
-                <input id="po-file" type="file" accept={PO_ACCEPT} className="text-sm" onChange={(e) => { const p = pickPo(e); setFile(p.file); setFileError(p.error); }} />
+                <input id="po-file" type="file" accept={PO_ACCEPT} className={fileInputClass} onChange={(e) => { const p = pickPo(e); setFile(p.file); setFileError(p.error); }} />
               </Field>
               <p className="rounded-lg bg-warning-soft p-3 text-sm text-warning-soft-foreground">{t("finalWarning")}</p>
               <FormStatus state={wonState} />
@@ -172,7 +172,7 @@ export function AttachPo({ id }: { id: string }) {
   return (
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={inputRef} type="file" accept={PO_ACCEPT} aria-label={t("poAttach")} className="text-sm" onChange={(e) => { const p = pickPo(e); setFile(p.file); setFileError(p.error); }} />
+        <input ref={inputRef} type="file" accept={PO_ACCEPT} aria-label={t("poAttach")} className={cn(fileInputClass, "w-auto flex-1")} onChange={(e) => { const p = pickPo(e); setFile(p.file); setFileError(p.error); }} />
         <Button
           size="sm"
           variant="outline"

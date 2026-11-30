@@ -213,6 +213,7 @@ export default async function QuotationPage({ params, searchParams }: PageProps<
                   <TableCell className="min-w-48 whitespace-normal">
                     <div>{it.name}</div>
                     {it.productCode && <div className="text-xs text-muted-foreground">{it.productCode}</div>}
+                    {it.packSize && <div className="text-xs text-muted-foreground">{t("quotations.lineFields.packSize")}: {it.packSize}</div>}
                     {it.approvalReason && (
                       <div className="mt-0.5 text-xs text-warning-soft-foreground">{t(`quotations.approvalReason.${it.approvalReason}`)}</div>
                     )}

@@ -529,6 +529,7 @@
     "lineFields": {
       "product": "สินค้า",
       "name": "รายการ",
+      "packSize": "ขนาดบรรจุ",
       "unit": "หน่วย",
       "quantity": "จำนวน",
       "unitPrice": "ราคา/หน่วย",
@@ -544,6 +545,7 @@
     "addCustomLine": "เพิ่มรายการพิมพ์เอง",
     "productSearch": "ค้นหารหัสหรือชื่อสินค้า",
     "noProductFound": "ไม่พบสินค้า",
+    "packSizePlaceholder": "เช่น 72 ม้วน/ลัง",
     "productPickerPlaceholder": "พิมพ์รหัสหรือชื่อสินค้า",
     "customerSearch": "ค้นหาชื่อลูกค้า เลขผู้เสียภาษี หรือรหัส Express",
     "customerSearchHint": "แสดงเฉพาะลูกค้าที่คุณดูแลและลูกค้าที่ยังไม่มีผู้ดูแล",

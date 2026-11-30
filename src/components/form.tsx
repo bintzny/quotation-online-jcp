@@ -74,3 +74,12 @@ export function FormSection({
     </fieldset>
   );
 }
+
+/**
+ * Native file input drawn as a bordered box with a clear "choose file" button on the left.
+ * Still a real <input type="file">, so keyboard, screen readers and the phone file picker work.
+ */
+export const fileInputClass =
+  "block w-full min-w-0 cursor-pointer rounded-lg border border-input bg-card text-sm text-muted-foreground shadow-xs outline-none " +
+  "file:mr-3 file:h-10 file:cursor-pointer file:border-0 file:border-r file:border-solid file:border-input file:bg-muted file:px-4 file:text-sm file:font-medium file:text-foreground " +
+  "hover:file:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";

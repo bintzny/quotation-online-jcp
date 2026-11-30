@@ -97,6 +97,12 @@ describe("quotation PDF template", () => {
     expect(html).toContain("25 พฤศจิกายน 2569"); // Buddhist year in Thai documents
     expect(html).not.toContain("watermark\">");
   });
+  it("prints the pack size under the item, only when it was filled in", () => {
+    expect(renderQuotationHtml(doc(), "")).not.toContain("ขนาดบรรจุ");
+    const d = doc();
+    const html = renderQuotationHtml({ ...d, items: [{ ...d.items[0], packSize: "72 ม้วน/ลัง <b>" }] }, "");
+    expect(html).toContain("ขนาดบรรจุ: 72 ม้วน/ลัง &lt;b&gt;");
+  });
   it("English version uses English words and dates", () => {
     const html = renderQuotationHtml(doc({ lang: "en" }), "");
     expect(html).toContain("Nine Thousand Ninety-Five Baht Only");

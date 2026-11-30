@@ -526,6 +526,7 @@ model QuotationItem {
   nameEn          String? // product's English name when saved (English PDF)
   unit            String
   isService       Boolean      @default(false)
+  packSize        String? // free text typed by sales, e.g. "72 ม้วน/ลัง"; shown on the PDF
   quantityMilli   Int // 1.5 units = 1500
   unitPriceSatang Int
   listPriceSatang Int? // product price when saved

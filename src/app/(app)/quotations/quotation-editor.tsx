@@ -28,6 +28,7 @@ export type EditorLine = {
   name: string;
   unit: string;
   isService: boolean;
+  packSize: string;
   quantity: string;
   unitPrice: string;
   listPriceSatang?: number;
@@ -102,6 +103,7 @@ function payloadOf(s: {
       productId: l.productId ?? "",
       name: l.productId ? "" : l.name,
       unit: l.productId ? "" : l.unit,
+      packSize: l.packSize,
       quantity: l.quantity,
       unitPrice: l.unitPrice,
       discount: l.discount,
@@ -198,13 +200,13 @@ export function QuotationEditor({
   };
   const addProduct = (p: ProductHit) => {
     setItems((prev) => [...prev, {
-      key: newKey(), productId: p.id, code: p.code, name: p.name, unit: p.unit, isService: p.isService,
+      key: newKey(), productId: p.id, code: p.code, name: p.name, unit: p.unit, isService: p.isService, packSize: "",
       quantity: "1", unitPrice: satangToInput(p.listPriceSatang), listPriceSatang: p.listPriceSatang, discount: { type: "NONE", value: "" },
     }]);
     setDirty(true);
   };
   const addCustomLine = () => {
-    setItems((prev) => [...prev, { key: newKey(), name: "", unit: "", isService: false, quantity: "1", unitPrice: "", discount: { type: "NONE", value: "" } }]);
+    setItems((prev) => [...prev, { key: newKey(), name: "", unit: "", isService: false, packSize: "", quantity: "1", unitPrice: "", discount: { type: "NONE", value: "" } }]);
     setDirty(true);
   };
   const chooseCustomer = (c: CustomerHit) => {
@@ -348,7 +350,10 @@ export function QuotationEditor({
                     <XIcon />
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-2 lg:grid-cols-[6rem_6rem_8rem_minmax(11rem,1fr)_8rem] lg:items-end lg:pl-8">
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-[9rem_6rem_6rem_8rem_minmax(11rem,1fr)_8rem] lg:items-end lg:pl-8">
+                  <Field label={t("lineFields.packSize")} htmlFor={`${l.key}-pack`} className="col-span-2 lg:col-span-1">
+                    <Input id={`${l.key}-pack`} value={l.packSize} maxLength={60} placeholder={t("packSizePlaceholder")} onChange={(e) => updateLine(l.key, { packSize: e.target.value })} />
+                  </Field>
                   <Field label={t("lineFields.quantity")} htmlFor={`${l.key}-qty`}>
                     <Input id={`${l.key}-qty`} inputMode="decimal" value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} className="text-right" />
                   </Field>
