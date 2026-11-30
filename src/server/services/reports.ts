@@ -298,7 +298,10 @@ export async function wonLines(f: ReportFilter, take: number) {
       owner: { select: { name: true } },
       items: {
         orderBy: { position: "asc" },
-        select: { position: true, productCode: true, name: true, unit: true, quantityMilli: true, netSatang: true, billShareSatang: true },
+        select: {
+          position: true, productCode: true, name: true, unit: true, quantityMilli: true, netSatang: true, billShareSatang: true,
+          product: { select: { categoryCode: true } }, // current code of the product (free-typed lines have none)
+        },
       },
     },
   });

@@ -383,6 +383,7 @@ model Product {
   code            String   @unique
   name            String
   nameEn          String?
+  categoryCode    String? // free text, e.g. Express category code "01"; shown with the category
   category        String?
   unit            String
   listPriceSatang Int
@@ -396,6 +397,7 @@ model Product {
   quotationItems QuotationItem[]
 
   @@index([category])
+  @@index([categoryCode])
   @@map("product")
 }
 

@@ -90,7 +90,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                       {!p.active && <Badge variant="outline">{t("products.inactive")}</Badge>}
                     </div>
                   </TableCell>
-                  <TableCell className="hidden md:table-cell">{p.category ?? t("common.none")}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {p.categoryCode && <span className="mr-1.5 font-mono text-xs text-muted-foreground">{p.categoryCode}</span>}
+                    {p.category ?? (p.categoryCode ? null : t("common.none"))}
+                  </TableCell>
                   <TableCell className="text-right tabular-nums">{formatSatang(p.listPriceSatang)}</TableCell>
                   {showMinPrice && (
                     <TableCell className="hidden text-right tabular-nums sm:table-cell">

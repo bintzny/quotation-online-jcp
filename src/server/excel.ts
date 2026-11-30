@@ -9,7 +9,7 @@ export const MAX_IMPORT_ROWS = 20_000;
 /** Columns whose numbers must keep leading zeros when Excel stored them as numbers. */
 const ZERO_PAD: Record<string, number> = { taxId: 13, branchCode: 5 };
 /** Columns that are identifiers: always text, even when typed as numbers. */
-const TEXT_KEYS = new Set(["taxId", "branchCode", "expressCode", "salesCode", "code", "phone", "contactPhone"]);
+const TEXT_KEYS = new Set(["taxId", "branchCode", "expressCode", "salesCode", "code", "categoryCode", "phone", "contactPhone"]);
 
 const HEADER_FILL = "FF1F3A5F";
 const EXAMPLE_FILL = "FFEDEDED";

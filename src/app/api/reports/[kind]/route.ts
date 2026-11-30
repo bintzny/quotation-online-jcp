@@ -167,7 +167,7 @@ async function wonExport(f: ReportFilter, title: string[], t: T) {
       lines.push({
         wonOn: day(q.closedAt), company: q.company.code, number: displayNumber(q.number, q.revision), po: q.poNumber, poDate: q.poDate,
         expressCode, customer: q.customerName, taxId: q.customerTaxId, branch: q.customerBranchCode, owner: q.owner.name,
-        line: it.position + 1, code: it.productCode, name: it.name, qty: it.quantityMilli / 1000, unit: it.unit,
+        line: it.position + 1, categoryCode: it.product?.categoryCode ?? null, code: it.productCode, name: it.name, qty: it.quantityMilli / 1000, unit: it.unit,
         unitPrice: netUnitPriceBaht(value, it.quantityMilli), value: baht(value),
       });
     }
@@ -195,6 +195,7 @@ async function wonExport(f: ReportFilter, title: string[], t: T) {
         { header: t("col.branch"), key: "branch", width: 9 },
         { header: t("col.owner"), key: "owner", width: 20 },
         { header: t("col.line"), key: "line", width: 6, type: "int" },
+        { header: t("col.categoryCode"), key: "categoryCode", width: 10 },
         { header: t("col.productCode"), key: "code", width: 16 },
         { header: t("col.productName"), key: "name", width: 36 },
         { header: t("col.qty"), key: "qty", width: 10, type: "qty" },

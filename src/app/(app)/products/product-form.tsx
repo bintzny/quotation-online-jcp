@@ -10,22 +10,24 @@ import { CheckboxField, Field, FormSection } from "@/components/form";
 import { FormStatus, useFieldError } from "@/components/form-status";
 
 export type ProductFormValues = {
-  code: string; name: string; nameEn: string; category: string; unit: string;
+  code: string; name: string; nameEn: string; categoryCode: string; category: string; unit: string;
   listPrice: string; minPrice: string; isService: boolean; active: boolean; description: string;
 };
 
 const EMPTY: ProductFormValues = {
-  code: "", name: "", nameEn: "", category: "", unit: "", listPrice: "", minPrice: "", isService: false, active: true, description: "",
+  code: "", name: "", nameEn: "", categoryCode: "", category: "", unit: "", listPrice: "", minPrice: "", isService: false, active: true, description: "",
 };
 
 export function ProductForm({
   action,
   initial,
   categories,
+  categoryCodes,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   initial?: ProductFormValues;
   categories: string[];
+  categoryCodes: { code: string; label: string }[];
 }) {
   const t = useTranslations();
   const tp = useTranslations("products");
@@ -35,7 +37,7 @@ export function ProductForm({
   const s = (k: keyof ProductFormValues) => e?.[k]?.[0] ?? "";
   const v: ProductFormValues = e
     ? {
-        code: s("code"), name: s("name"), nameEn: s("nameEn"), category: s("category"), unit: s("unit"),
+        code: s("code"), name: s("name"), nameEn: s("nameEn"), categoryCode: s("categoryCode"), category: s("category"), unit: s("unit"),
         listPrice: s("listPrice"), minPrice: s("minPrice"), isService: s("isService") === "on", active: s("active") === "on",
         description: s("description"),
       }
@@ -55,9 +57,13 @@ export function ProductForm({
         <Field label={tp("name")} htmlFor="name" error={err("name")}>
           <Input id="name" name="name" defaultValue={v.name} required maxLength={200} />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={tp("nameEn")} htmlFor="nameEn" error={err("nameEn")}>
-            <Input id="nameEn" name="nameEn" defaultValue={v.nameEn} maxLength={200} />
+        <Field label={tp("nameEn")} htmlFor="nameEn" error={err("nameEn")}>
+          <Input id="nameEn" name="nameEn" defaultValue={v.nameEn} maxLength={200} />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
+          <Field label={tp("categoryCode")} htmlFor="categoryCode" error={err("categoryCode")}>
+            <Input id="categoryCode" name="categoryCode" defaultValue={v.categoryCode} maxLength={20} list="product-category-codes" autoComplete="off" />
+            <datalist id="product-category-codes">{categoryCodes.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}</datalist>
           </Field>
           <Field label={tp("category")} htmlFor="category" error={err("category")}>
             <Input id="category" name="category" defaultValue={v.category} maxLength={60} list="product-categories" />

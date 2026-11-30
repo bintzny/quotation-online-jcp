@@ -28,7 +28,7 @@ function readProduct(formData: FormData): FormState | { data: Prisma.ProductCrea
   if (Object.keys(fieldErrors).length) return { fieldErrors, values: echoValues(formData) };
   return {
     data: {
-      code: d.code, name: d.name, nameEn: d.nameEn ?? null, category: d.category ?? null, unit: d.unit,
+      code: d.code, name: d.name, nameEn: d.nameEn ?? null, categoryCode: d.categoryCode ?? null, category: d.category ?? null, unit: d.unit,
       listPriceSatang: listPriceSatang!, minPriceSatang, isService: d.isService, active: d.active,
       description: d.description ?? null,
     },

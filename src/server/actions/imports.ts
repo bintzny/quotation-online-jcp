@@ -287,7 +287,7 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
     for (const c of chunks(toCreate)) {
       await tx.product.createMany({
         data: c.map((v) => ({
-          code: v.code, name: v.name, nameEn: v.nameEn, category: v.category, unit: v.unit,
+          code: v.code, name: v.name, nameEn: v.nameEn, categoryCode: v.categoryCode, category: v.category, unit: v.unit,
           listPriceSatang: v.listPriceSatang, minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active,
         })),
       });
@@ -297,7 +297,7 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
       await tx.product.update({
         where: { code: v.code },
         data: {
-          name: v.name, nameEn: v.nameEn, category: v.category, unit: v.unit, listPriceSatang: v.listPriceSatang,
+          name: v.name, nameEn: v.nameEn, categoryCode: v.categoryCode, category: v.category, unit: v.unit, listPriceSatang: v.listPriceSatang,
           minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active,
         },
       });

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { prisma } from "@/server/db";
 import { requireRole } from "@/server/session";
 import { updateProductAction } from "@/server/actions/products";
+import { productCategoryOptions } from "@/server/services/products";
 import { satangToInput } from "@/server/domain/money";
 import { PageHeader } from "@/components/page-header";
 import { ProductForm } from "../product-form";
@@ -11,9 +12,9 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
   await requireRole(["admin"]);
   const { id } = await params;
   const t = await getTranslations();
-  const [p, categories] = await Promise.all([
+  const [p, { categories, categoryCodes }] = await Promise.all([
     prisma.product.findUnique({ where: { id } }),
-    prisma.product.findMany({ where: { category: { not: null } }, distinct: ["category"], select: { category: true } }),
+    productCategoryOptions(),
   ]);
   if (!p) notFound();
   return (
@@ -21,9 +22,10 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
       <PageHeader title={t("products.editTitle")} backHref="/products" backLabel={t("products.title")} />
       <ProductForm
         action={updateProductAction.bind(null, p.id)}
-        categories={categories.map((c) => c.category!)}
+        categories={categories}
+        categoryCodes={categoryCodes}
         initial={{
-          code: p.code, name: p.name, nameEn: p.nameEn ?? "", category: p.category ?? "", unit: p.unit,
+          code: p.code, name: p.name, nameEn: p.nameEn ?? "", categoryCode: p.categoryCode ?? "", category: p.category ?? "", unit: p.unit,
           listPrice: satangToInput(p.listPriceSatang), minPrice: satangToInput(p.minPriceSatang),
           isService: p.isService, active: p.active, description: p.description ?? "",
         }}

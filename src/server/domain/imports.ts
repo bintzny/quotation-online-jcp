@@ -31,6 +31,7 @@ export const PRODUCT_COLUMNS: Column[] = [
   { key: "code", header: "รหัสสินค้า", width: 16, required: true, example: "OPP-48-100" },
   { key: "name", header: "ชื่อสินค้า", width: 36, required: true, example: "เทปกาว OPP 48 มม. x 100 หลา" },
   { key: "nameEn", header: "ชื่อสินค้า (อังกฤษ)", width: 30, example: "OPP tape 48 mm x 100 yd" },
+  { key: "categoryCode", header: "รหัสหมวด", width: 12, example: "01" },
   { key: "category", header: "หมวดสินค้า", width: 16, example: "เทปกาว" },
   { key: "unit", header: "หน่วย", width: 10, required: true, example: "ม้วน" },
   { key: "listPrice", header: "ราคาปกติ (บาท ก่อน VAT)", width: 20, required: true, example: 85 },
@@ -317,6 +318,8 @@ export type ProductRow = {
   code: string;
   name: string;
   nameEn: string | null;
+  /** undefined = the sheet has no such column (older template): keep what the product has */
+  categoryCode: string | null | undefined;
   category: string | null;
   unit: string;
   listPriceSatang: number;
@@ -359,7 +362,7 @@ export function parseProductRow(raw: Record<string, unknown>, rowNumber: number)
   return {
     ok: true,
     row: {
-      rowNumber, code: code!, name: name!, nameEn: text(raw.nameEn, 200), category: text(raw.category, 60),
+      rowNumber, code: code!, name: name!, nameEn: text(raw.nameEn, 200), categoryCode: "categoryCode" in raw ? text(raw.categoryCode, 20) : undefined, category: text(raw.category, 60),
       unit: unit!, listPriceSatang: listPriceSatang!, minPriceSatang, isService: isService!, active: active!,
     },
   };

@@ -174,6 +174,14 @@ describe("parseProductRow", () => {
     expect(parseProductRow({ ...good, minPrice: "" }, 2).ok).toBe(false);
     expect(parseProductRow({ ...good, minPrice: "", isService: "ใช่" }, 2).ok).toBe(true);
   });
+  it("reads the category code as text, and leaves it alone when the column is missing", () => {
+    const r = parseProductRow({ ...good, categoryCode: " 01 ", category: "เทปกาว" }, 2);
+    expect(r.ok && r.row).toMatchObject({ categoryCode: "01", category: "เทปกาว" });
+    const blank = parseProductRow({ ...good, categoryCode: "" }, 2);
+    expect(blank.ok && blank.row.categoryCode).toBeNull(); // column present but empty: clear it
+    const old = parseProductRow(good, 2); // older template without the column
+    expect(old.ok && old.row.categoryCode).toBeUndefined(); // Prisma skips undefined: keeps the stored code
+  });
   it("rejects min above list and bad yes/no", () => {
     const r = parseProductRow({ ...good, minPrice: "90", active: "maybe" }, 2);
     expect(!r.ok && r.errors.map((e) => e.code).sort()).toEqual(["minAboveList", "yesNo"]);
