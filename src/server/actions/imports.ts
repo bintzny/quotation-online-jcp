@@ -157,15 +157,17 @@ async function applyCustomerPlan(tx: Tx, plan: CustomerPlan, companyId: string, 
     } else {
       // Existing customer: never overwrite, only fill empty fields.
       const cur = current.get(id)!;
-      const data: Prisma.CustomerUpdateInput = {};
+      // Scalar ownerId, not `owner: { connect/disconnect }`: Prisma 7 runs a nested disconnect as a
+      // second UPDATE after the status change, which trips customer_pending_no_owner_check in between.
+      const data: Prisma.CustomerUncheckedUpdateInput = {};
       if (!cur.phone && r.phone) data.phone = r.phone;
       if (!cur.email && r.email) data.email = r.email;
       if (!cur.branchName && r.branchName) data.branchName = r.branchName;
       if (cur.creditDays === 0 && r.creditDays) data.creditDays = r.creditDays;
-      if (p.ownerChanged && p.ownerId) data.owner = { connect: { id: p.ownerId } };
+      if (p.ownerChanged && p.ownerId) data.ownerId = p.ownerId;
       if (p.becamePending) {
         data.status = "PENDING_OWNER";
-        data.owner = { disconnect: true };
+        data.ownerId = null;
       }
       if (Object.keys(data).length) await tx.customer.update({ where: { id }, data });
       if (cur._count.contacts === 0 && r.contact) contactRows.push({ ...r.contact, isPrimary: true, customerId: id });
