@@ -103,6 +103,12 @@ describe("quotation PDF template", () => {
     const html = renderQuotationHtml({ ...d, items: [{ ...d.items[0], packSize: "72 ม้วน/ลัง <b>" }] }, "");
     expect(html).toContain("ขนาดบรรจุ: 72 ม้วน/ลัง &lt;b&gt;");
   });
+  it("prints the company's ISO form code after the signatures, only when set", () => {
+    expect(renderQuotationHtml(doc(), "")).not.toContain('class="iso-code"');
+    const d = doc();
+    const html = renderQuotationHtml({ ...d, company: { ...d.company, isoFormCode: "FM-SM-02 : Rev 00 : 17/02/63" } }, "");
+    expect(html).toMatch(/<\/section>\s*<p class="iso-code">FM-SM-02 : Rev 00 : 17\/02\/63<\/p>/);
+  });
   it("English version uses English words and dates", () => {
     const html = renderQuotationHtml(doc({ lang: "en" }), "");
     expect(html).toContain("Nine Thousand Ninety-Five Baht Only");

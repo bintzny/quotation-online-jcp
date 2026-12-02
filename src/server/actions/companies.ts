@@ -34,6 +34,7 @@ function toData(d: CompanyInput) {
     quoteTermsEn: d.quoteTermsEn ?? null,
     senderEmail: d.senderEmail ?? null,
     senderName: d.senderName ?? null,
+    isoFormCode: d.isoFormCode ?? null,
     active: d.active,
   };
 }

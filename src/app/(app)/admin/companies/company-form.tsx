@@ -27,13 +27,14 @@ export type CompanyFormValues = {
   quoteTermsEn: string;
   senderEmail: string;
   senderName: string;
+  isoFormCode: string;
   active: boolean;
 };
 
 const EMPTY: CompanyFormValues = {
   code: "", nameTh: "", nameEn: "", taxId: "", branchCode: "00000", addressTh: "", addressEn: "",
   phone: "", email: "", website: "", vatRegistered: true, vatRate: 7, defaultValidityDays: 30,
-  quoteTermsTh: "", quoteTermsEn: "", senderEmail: "", senderName: "", active: true,
+  quoteTermsTh: "", quoteTermsEn: "", senderEmail: "", senderName: "", isoFormCode: "", active: true,
 };
 
 export function CompanyForm({
@@ -59,7 +60,7 @@ export function CompanyForm({
         vatRate: Number(s("vatRate")),
         defaultValidityDays: Number(s("defaultValidityDays")),
         quoteTermsTh: s("quoteTermsTh"), quoteTermsEn: s("quoteTermsEn"),
-        senderEmail: s("senderEmail"), senderName: s("senderName"),
+        senderEmail: s("senderEmail"), senderName: s("senderName"), isoFormCode: s("isoFormCode"),
         active: e.active?.[0] === "on",
       }
     : (initial ?? EMPTY);
@@ -123,6 +124,9 @@ export function CompanyForm({
         </Field>
         <Field label={tc("termsEn")} htmlFor="quoteTermsEn" error={err("quoteTermsEn")}>
           <Textarea id="quoteTermsEn" name="quoteTermsEn" defaultValue={v.quoteTermsEn} rows={3} maxLength={4000} />
+        </Field>
+        <Field label={tc("isoFormCode")} htmlFor="isoFormCode" hint={tc("isoFormCodeHint")} error={err("isoFormCode")}>
+          <Input id="isoFormCode" name="isoFormCode" defaultValue={v.isoFormCode} maxLength={60} autoComplete="off" className="sm:max-w-sm" />
         </Field>
       </FormSection>
 

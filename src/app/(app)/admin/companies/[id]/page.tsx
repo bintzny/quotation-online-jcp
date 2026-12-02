@@ -39,6 +39,7 @@ export default async function EditCompanyPage({ params }: PageProps<"/admin/comp
           quoteTermsEn: c.quoteTermsEn ?? "",
           senderEmail: c.senderEmail ?? "",
           senderName: c.senderName ?? "",
+          isoFormCode: c.isoFormCode ?? "",
           active: c.active,
         }}
       />

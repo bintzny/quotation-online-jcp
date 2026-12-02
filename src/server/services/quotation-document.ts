@@ -58,6 +58,7 @@ export async function buildQuotationDocument(
       phone: c.phone,
       email: c.email,
       website: c.website,
+      isoFormCode: c.isoFormCode,
       logo: await imageDataUri(c.logoKey),
     },
     customer: {

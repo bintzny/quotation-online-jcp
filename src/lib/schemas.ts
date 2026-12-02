@@ -74,6 +74,7 @@ export const companySchema = z.object({
   quoteTermsEn: optionalText(4000),
   senderEmail: z.preprocess(emptyToUndefined, z.string().trim().email("email").max(200, "tooLong").optional()),
   senderName: optionalText(200),
+  isoFormCode: optionalText(60),
   active: checkbox,
 });
 

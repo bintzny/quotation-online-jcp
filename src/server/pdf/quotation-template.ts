@@ -19,6 +19,7 @@ export type QuotationDocument = {
   company: {
     name: string; address: string; taxId: string; branchCode: string;
     phone: string | null; email: string | null; website: string | null; logo: string | null; // data URI
+    isoFormCode?: string | null; // absent in snapshots saved before the field existed
   };
   customer: {
     name: string; address: string; taxId: string | null; branchCode: string; branchName: string | null;
@@ -134,7 +135,7 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 .company .name { font-size: 14pt; font-weight: 700; line-height: 1.25; }
 .company .meta { font-size: 9pt; color: #333; white-space: pre-line; }
 .doc-title { text-align: right; flex-shrink: 0; }
-.doc-title .t1 { font-size: 20pt; font-weight: 700; letter-spacing: 0.5px; line-height: 1.1; }
+.doc-title .t1 { font-size: 20pt; font-weight: 700; letter-spacing: 0.5px; line-height: 1.5; } /* Thai upper glyphs (ใ ไ ็ ่) rise above a tight line box; at the page top they get clipped */
 .doc-title .t2 { font-size: 10pt; color: #555; }
 .info { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin: 10px 0; }
 .box { border: 1px solid #999; border-radius: 4px; padding: 6px 8px; }
@@ -165,6 +166,7 @@ table.totals tr.grand td { font-weight: 700; background: #f0f0f0; font-size: 11p
 .sign .img img { max-height: 52px; max-width: 180px; object-fit: contain; }
 .sign .line { border-top: 1px dotted #333; margin: 2px 24px 0; padding-top: 2px; }
 .sign .small { font-size: 9pt; color: #444; }
+.iso-code { text-align: right; font-size: 8pt; color: #444; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -249,6 +251,7 @@ ${doc.terms ? `<section class="terms box"><div class="label">${L.terms}</div><di
     <div class="small">${L.signDate} ........../........../..........</div>
   </div>
 </section>
+${doc.company.isoFormCode ? `<p class="iso-code">${esc(doc.company.isoFormCode)}</p>` : ""}
 </div>
 </body>
 </html>`;

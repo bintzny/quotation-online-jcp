@@ -232,6 +232,8 @@
     "senderEmail": "Sender email",
     "senderEmailHint": "Address the system uses to email quotations. Its domain must be verified with the email service.",
     "senderName": "Sender name",
+    "isoFormCode": "ISO form code",
+    "isoFormCodeHint": "Printed at the bottom right of the quotation, under the customer signature, e.g. FM-SM-02 : Rev 00 : 17/02/63. Leave empty if not used.",
     "sectionGeneral": "Company details",
     "sectionQuote": "Quotation settings",
     "sectionEmail": "Email delivery",
