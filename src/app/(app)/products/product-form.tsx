@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckboxField, Field, FormSection } from "@/components/form";
 import { FormStatus, useFieldError } from "@/components/form-status";
+import { SuggestInput } from "@/components/suggest-input";
 
 export type ProductFormValues = {
   code: string; name: string; nameEn: string; categoryCode: string; category: string; unit: string;
@@ -62,12 +63,10 @@ export function ProductForm({
         </Field>
         <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
           <Field label={tp("categoryCode")} htmlFor="categoryCode" error={err("categoryCode")}>
-            <Input id="categoryCode" name="categoryCode" defaultValue={v.categoryCode} maxLength={20} list="product-category-codes" autoComplete="off" />
-            <datalist id="product-category-codes">{categoryCodes.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}</datalist>
+            <SuggestInput id="categoryCode" name="categoryCode" defaultValue={v.categoryCode} maxLength={20} options={categoryCodes.map((c) => ({ value: c.code, label: c.label }))} />
           </Field>
           <Field label={tp("category")} htmlFor="category" error={err("category")}>
-            <Input id="category" name="category" defaultValue={v.category} maxLength={60} list="product-categories" />
-            <datalist id="product-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+            <SuggestInput id="category" name="category" defaultValue={v.category} maxLength={60} options={categories.map((c) => ({ value: c }))} />
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
