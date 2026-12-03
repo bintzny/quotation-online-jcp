@@ -103,6 +103,33 @@ describe("quotation PDF template", () => {
     const html = renderQuotationHtml({ ...d, items: [{ ...d.items[0], packSize: "72 ม้วน/ลัง <b>" }] }, "");
     expect(html).toContain("ขนาดบรรจุ: 72 ม้วน/ลัง &lt;b&gt;");
   });
+  it("prints head office / branch after the customer's name, unless the name already says it", () => {
+    const customerName = (o: Partial<QuotationDocument["customer"]>) => {
+      const d = doc();
+      const html = renderQuotationHtml({ ...d, customer: { ...d.customer, taxId: "0105537012994", ...o } }, "");
+      expect(html).toContain("<div>เลขประจำตัวผู้เสียภาษี 0105537012994</div>");
+      return html.match(/<div class="label">ลูกค้า<\/div>\s*<div class="strong">(.*?)<\/div>/)?.[1];
+    };
+    expect(customerName({ name: "บริษัท ก จำกัด" })).toBe("บริษัท ก จำกัด (สำนักงานใหญ่)");
+    expect(customerName({ name: "บริษัท ก จำกัด", branchName: "สำนักงานใหญ่" })).toBe("บริษัท ก จำกัด (สำนักงานใหญ่)");
+    expect(customerName({ name: "บริษัท ก จำกัด", branchCode: "00001", branchName: "บางนา" })).toBe("บริษัท ก จำกัด (สาขาที่ 00001 บางนา)");
+    expect(customerName({ name: "บริษัท ก จำกัด (สำนักงานใหญ่)" })).toBe("บริษัท ก จำกัด (สำนักงานใหญ่)");
+    expect(customerName({ name: "บริษัท ก จำกัด (สาขาที่ 00004)" })).toBe("บริษัท ก จำกัด (สาขาที่ 00004)");
+    expect(renderQuotationHtml(doc(), "")).toContain('<div class="strong">ลูกค้า</div>'); // individual without a tax ID
+  });
+  it("prints head office / branch after the issuing company's name", () => {
+    const d = doc();
+    expect(renderQuotationHtml(d, "")).toContain('<div class="name">บริษัท ตัวอย่าง จำกัด (สำนักงานใหญ่)</div>');
+    const html = renderQuotationHtml({ ...d, company: { ...d.company, branchCode: "00002" } }, "");
+    expect(html).toContain('<div class="name">บริษัท ตัวอย่าง จำกัด (สาขาที่ 00002)</div>');
+    expect(html).toContain('<div class="meta">เลขประจำตัวผู้เสียภาษี 0105561234560</div>');
+  });
+  it("prints the seller's phone on its own row and never breaks inside a number", () => {
+    const d = doc();
+    const html = renderQuotationHtml({ ...d, seller: { ...d.seller, phone: "086-466-5306, 083-942-2688 <b>" } }, "");
+    expect(html).toContain('<tr><td>โทร</td><td><span class="nb">086-466-5306</span>, <span class="nb">083-942-2688</span> &lt;b&gt;</td></tr>');
+    expect(renderQuotationHtml(d, "")).not.toContain("<td>โทร</td>");
+  });
   it("prints the company's ISO form code after the signatures, only when set", () => {
     expect(renderQuotationHtml(doc(), "")).not.toContain('class="iso-code"');
     const d = doc();

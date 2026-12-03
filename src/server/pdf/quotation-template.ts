@@ -75,6 +75,11 @@ export function esc(value: string | number | null | undefined): string {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ESC[c]);
 }
 
+/** Phone text where a line may break between numbers but never inside one (083-|942-2688). */
+function phoneHtml(phone: string): string {
+  return phone.split(/(\d[\d-]*)/).map((s, i) => (i % 2 ? `<span class="nb">${s}</span>` : esc(s))).join("");
+}
+
 /** Only data: URIs of PNG/JPEG may become an image source (no remote or script URLs). */
 function imgSrc(dataUri: string | null): string | null {
   return dataUri && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(dataUri) ? dataUri : null;
@@ -96,11 +101,18 @@ export function renderQuotationHtml(doc: QuotationDocument, fontCss: string): st
   const c = doc.company;
   const cu = doc.customer;
   const branchOf = (code: string) => (code === "00000" ? L.headOffice : L.branch(code));
+  // Head office / branch goes after the name. Many customer names imported from Express already end
+  // with "(สำนักงานใหญ่)" or "(สาขาที่ 00004)", so it is added only when the name does not say it.
+  const withBranch = (name: string, code: string, branchName?: string | null) => {
+    const inName = code === "00000" ? /สำนักงานใหญ่|สนญ|สาขา/.test(name) : name.includes(code);
+    if (inName) return name;
+    return `${name} (${branchOf(code)}${branchName && branchName !== "สำนักงานใหญ่" ? ` ${branchName}` : ""})`;
+  };
   const logo = imgSrc(c.logo);
   const signature = imgSrc(doc.seller.signature);
   const words = doc.lang === "th" ? bahtText(doc.totalSatang) : bahtTextEn(doc.totalSatang);
   const showDiscountCol = doc.items.some((i) => i.discountType !== "NONE");
-  const companyContact = [c.phone && `${L.tel} ${esc(c.phone)}`, c.email && `${L.email} ${esc(c.email)}`, c.website && esc(c.website)].filter(Boolean).join(" · ");
+  const companyContact = [c.phone && `${L.tel} ${phoneHtml(c.phone)}`, c.email && `${L.email} ${esc(c.email)}`, c.website && esc(c.website)].filter(Boolean).join(" · ");
 
   const rows = doc.items.map((it, i) => `
       <tr>
@@ -129,7 +141,7 @@ html, body { margin: 0; padding: 0; }
 body { font-family: "Sarabun", sans-serif; font-size: 10.5pt; line-height: 1.45; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .watermark { position: fixed; top: 38%; left: 0; right: 0; text-align: center; font-size: 110pt; font-weight: 700; color: rgba(200, 30, 30, 0.13); transform: rotate(-28deg); z-index: 0; pointer-events: none; }
 .content { position: relative; z-index: 1; }
-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid #111; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 5px 0 8px; border-bottom: 2px solid #111; } /* top padding: Thai tone marks on the first line are clipped at the page edge without it */
 .company { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
 .company img { max-height: 62px; max-width: 120px; object-fit: contain; }
 .company .name { font-size: 14pt; font-weight: 700; line-height: 1.25; }
@@ -142,6 +154,7 @@ header { display: flex; justify-content: space-between; align-items: flex-start;
 .box .label { font-size: 8.5pt; color: #555; }
 .box .strong { font-weight: 700; }
 .pre { white-space: pre-line; }
+.nb { white-space: nowrap; }
 table.kv { width: 100%; border-collapse: collapse; }
 table.kv td { padding: 1px 0; vertical-align: top; }
 table.kv td:first-child { color: #555; width: 42%; font-size: 9.5pt; }
@@ -158,13 +171,18 @@ table.totals { width: 100%; border-collapse: collapse; }
 table.totals td { padding: 3px 6px; border: 1px solid #999; }
 table.totals td.r { text-align: right; }
 table.totals tr.grand td { font-weight: 700; background: #f0f0f0; font-size: 11pt; }
+/* The amount in words sits at the bottom, level with the grand total. The grand row has a fixed
+   height so that a long note stretches the rows above it instead. */
+table.totals tr.grand { height: 26px; }
+.summary .left { display: flex; flex-direction: column; gap: 6px; }
+.in-words { margin-top: auto; padding-bottom: 3px; }
 .words { font-weight: 700; }
 .terms { margin-top: 8px; page-break-inside: avoid; }
 .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; page-break-inside: avoid; }
 .sign { text-align: center; }
 .sign .img { height: 52px; display: flex; align-items: flex-end; justify-content: center; }
 .sign .img img { max-height: 52px; max-width: 180px; object-fit: contain; }
-.sign .line { border-top: 1px dotted #333; margin: 2px 24px 0; padding-top: 2px; }
+.sign .line::before { content: ""; display: block; width: 190px; margin: 2px auto; border-top: 1px dotted #333; } /* about 5 cm, whatever the name's length */
 .sign .small { font-size: 9pt; color: #444; }
 .iso-code { text-align: right; font-size: 8pt; color: #444; margin-top: 10px; }
 </style>
@@ -176,9 +194,9 @@ ${watermark}
   <div class="company">
     ${logo ? `<img src="${logo}" alt="">` : ""}
     <div>
-      <div class="name">${esc(c.name)}</div>
+      <div class="name">${esc(withBranch(c.name, c.branchCode))}</div>
       <div class="meta">${esc(c.address)}</div>
-      <div class="meta">${L.taxId} ${esc(c.taxId)} (${esc(branchOf(c.branchCode))})</div>
+      <div class="meta">${L.taxId} ${esc(c.taxId)}</div>
       ${companyContact ? `<div class="meta">${companyContact}</div>` : ""}
     </div>
   </div>
@@ -188,10 +206,10 @@ ${watermark}
 <section class="info">
   <div class="box">
     <div class="label">${L.customer}</div>
-    <div class="strong">${esc(cu.name)}</div>
+    <div class="strong">${esc(cu.taxId ? withBranch(cu.name, cu.branchCode, cu.branchName) : cu.name)}</div>
     <div class="pre">${esc(cu.address)}</div>
-    ${cu.taxId ? `<div>${L.taxId} ${esc(cu.taxId)} (${esc(branchOf(cu.branchCode))}${cu.branchName ? ` ${esc(cu.branchName)}` : ""})</div>` : ""}
-    ${cu.contactName ? `<div>${L.contact}: ${esc(cu.contactName)}${cu.contactPhone ? ` · ${L.tel} ${esc(cu.contactPhone)}` : ""}${cu.contactEmail ? ` · ${esc(cu.contactEmail)}` : ""}</div>` : ""}
+    ${cu.taxId ? `<div>${L.taxId} ${esc(cu.taxId)}</div>` : ""}
+    ${cu.contactName ? `<div>${L.contact}: ${esc(cu.contactName)}${cu.contactPhone ? ` · ${L.tel} ${phoneHtml(cu.contactPhone)}` : ""}${cu.contactEmail ? ` · ${esc(cu.contactEmail)}` : ""}</div>` : ""}
   </div>
   <div class="box">
     <table class="kv">
@@ -199,7 +217,8 @@ ${watermark}
       <tr><td>${L.date}</td><td>${esc(formatDocDate(doc.issueDate, doc.lang))}</td></tr>
       <tr><td>${L.validUntil}</td><td>${esc(formatDocDate(doc.validUntil, doc.lang))} (${esc(L.validity(doc.validityDays))})</td></tr>
       <tr><td>${L.payment}</td><td>${esc(doc.creditDays === 0 ? L.cash : L.credit(doc.creditDays))}</td></tr>
-      <tr><td>${L.seller}</td><td>${esc(doc.seller.name)}${doc.seller.phone ? `<br>${L.tel} ${esc(doc.seller.phone)}` : ""}</td></tr>
+      <tr><td>${L.seller}</td><td>${esc(doc.seller.name)}</td></tr>
+      ${doc.seller.phone ? `<tr><td>${L.tel}</td><td>${phoneHtml(doc.seller.phone)}</td></tr>` : ""}
     </table>
   </div>
 </section>
@@ -222,9 +241,9 @@ ${watermark}
 </table>
 
 <section class="summary">
-  <div>
-    <div class="box"><span class="label">${L.words} (${L.currency})</span><div class="words">${esc(words)}</div></div>
-    ${doc.note ? `<div class="box" style="margin-top:6px"><div class="label">${L.note}</div><div class="pre">${esc(doc.note)}</div></div>` : ""}
+  <div class="left">
+    ${doc.note ? `<div class="box"><div class="label">${L.note}</div><div class="pre">${esc(doc.note)}</div></div>` : ""}
+    <div class="box in-words"><div class="label">${L.words} (${L.currency})</div><div class="words">${esc(words)}</div></div>
   </div>
   <table class="totals">
     <tr><td>${L.subtotal}</td><td class="r">${formatSatang(doc.subtotalSatang)}</td></tr>
