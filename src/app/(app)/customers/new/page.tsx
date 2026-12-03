@@ -16,7 +16,7 @@ export default async function NewCustomerPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader title={t("customers.new")} backHref="/customers" backLabel={t("customers.title")} />
-      <CustomerForm action={createCustomerAction} owners={owners} ownerMode={ownerMode} />
+      <CustomerForm action={createCustomerAction} owners={owners} ownerMode={ownerMode} cancelHref="/customers" />
     </div>
   );
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { CustomerFormState } from "@/server/actions/customers";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CheckboxField, Field, FormSection, NativeSelect } from "@/components/form";
@@ -34,12 +35,14 @@ export function CustomerForm({
   owners,
   ownerMode,
   readOnly,
+  cancelHref,
 }: {
   action: (prev: CustomerFormState, formData: FormData) => Promise<CustomerFormState>;
   initial?: CustomerFormValues;
   owners?: { id: string; name: string }[];
   ownerMode?: "pick" | "self" | "none"; // create only
   readOnly?: boolean;
+  cancelHref?: string; // shows a cancel button that leaves without saving
 }) {
   const t = useTranslations();
   const tc = useTranslations("customers");
@@ -152,10 +155,15 @@ export function CustomerForm({
 
         <FormStatus state={state} />
         {!readOnly && (
-          <div>
+          <div className="flex flex-wrap gap-2">
             <Button type="submit" size="lg" disabled={pending}>
               {pending ? t("common.loading") : t("common.save")}
             </Button>
+            {cancelHref && (
+              <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "lg" })}>
+                {t("common.cancel")}
+              </Link>
+            )}
           </div>
         )}
       </fieldset>
