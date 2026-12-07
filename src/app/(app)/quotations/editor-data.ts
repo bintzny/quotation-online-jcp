@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { prisma } from "@/server/db";
 import { satangToInput } from "@/server/domain/money";
 import type { ApprovalReason } from "@/server/domain/pricing";
-import { companiesForUser, vatRateOf, type QuotationView } from "@/server/services/quotations";
+import { companiesForUser, unitOptionsFor, vatRateOf, type QuotationView } from "@/server/services/quotations";
 import { latestApprovedLines, linesFromItems } from "@/server/services/approvals";
 import { coveredLines } from "@/server/domain/approvals";
 import type { EditorCompany, EditorCustomer, EditorDiscount, EditorInitial, EditorLine } from "./quotation-editor";
@@ -45,7 +45,9 @@ function discountOf(type: "NONE" | "PERCENT" | "AMOUNT", value: number): EditorD
 
 /** Editor state for an existing draft. */
 export async function editorInitialFromQuotation(q: QuotationView): Promise<{ initial: EditorInitial; approval: Record<string, ApprovalReason>; covered: Record<string, boolean> }> {
+  const unitOptions = await unitOptionsFor(q.items.map((it) => it.productId).filter((x): x is string => !!x));
   const items: EditorLine[] = q.items.map((it) => ({
+    units: it.productId ? unitOptions.get(it.productId) : undefined,
     key: it.id,
     productId: it.productId ?? undefined,
     code: it.productCode ?? undefined,

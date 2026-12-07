@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  CUSTOMER_COLUMNS, mapHeaders, parseCustomerRow, parseProductRow, planCustomerImport, type ExistingCustomer,
+  CUSTOMER_COLUMNS, groupProductRows, mapHeaders, parseCustomerRow, parseProductRow, planCustomerImport, type ExistingCustomer,
 } from "@/server/domain/imports";
 import { formatSatang, parseBahtToSatang, satangToInput } from "@/server/domain/money";
 
@@ -185,5 +185,25 @@ describe("parseProductRow", () => {
   it("rejects min above list and bad yes/no", () => {
     const r = parseProductRow({ ...good, minPrice: "90", active: "maybe" }, 2);
     expect(!r.ok && r.errors.map((e) => e.code).sort()).toEqual(["minAboveList", "yesNo"]);
+  });
+});
+
+describe("groupProductRows", () => {
+  const row = (rowNumber: number, code: string, unit: string, list: number, min: number) => {
+    const r = parseProductRow({ code, name: "สินค้า " + rowNumber, unit, listPrice: list, minPrice: min }, rowNumber);
+    if (!r.ok) throw new Error("bad fixture");
+    return r.row;
+  };
+  it("merges rows of one code with different units; the first row is the primary unit", () => {
+    const { groups, duplicates } = groupProductRows([row(2, "A1", "ช", 2500, 2000), row(3, "B1", "ชิ้น", 10, 8), row(4, "A1", "ตว", 2600, 2100)]);
+    expect(duplicates).toEqual([]);
+    expect(groups.map((g) => g.product.code)).toEqual(["A1", "B1"]);
+    expect(groups[0].product.name).toBe("สินค้า 2");
+    expect(groups[0].units.map((u) => [u.unit, u.listPriceSatang, u.minPriceSatang])).toEqual([["ช", 250000, 200000], ["ตว", 260000, 210000]]);
+  });
+  it("still reports a repeated code + unit as a duplicate row", () => {
+    const { groups, duplicates } = groupProductRows([row(2, "A1", "ช", 25, 20), row(3, "A1", "ตว", 26, 21), row(4, "a1", "ช", 30, 25)]);
+    expect(duplicates).toEqual([4]);
+    expect(groups[0].units).toHaveLength(2);
   });
 });

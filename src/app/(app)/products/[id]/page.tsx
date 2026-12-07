@@ -7,13 +7,14 @@ import { productCategoryOptions } from "@/server/services/products";
 import { satangToInput } from "@/server/domain/money";
 import { PageHeader } from "@/components/page-header";
 import { ProductForm } from "../product-form";
+import { UnitsSection } from "./units-section";
 
 export default async function EditProductPage({ params }: PageProps<"/products/[id]">) {
   await requireRole(["admin"]);
   const { id } = await params;
   const t = await getTranslations();
   const [p, { categories, categoryCodes }] = await Promise.all([
-    prisma.product.findUnique({ where: { id } }),
+    prisma.product.findUnique({ where: { id }, include: { units: { orderBy: [{ isPrimary: "desc" }, { unit: "asc" }] } } }),
     productCategoryOptions(),
   ]);
   if (!p) notFound();
@@ -30,6 +31,12 @@ export default async function EditProductPage({ params }: PageProps<"/products/[
           isService: p.isService, active: p.active, description: p.description ?? "",
         }}
       />
+      <div className="mt-6">
+        <UnitsSection
+          productId={p.id}
+          units={p.units.map((u) => ({ id: u.id, unit: u.unit, listPrice: satangToInput(u.listPriceSatang), minPrice: satangToInput(u.minPriceSatang), isPrimary: u.isPrimary }))}
+        />
+      </div>
     </div>
   );
 }

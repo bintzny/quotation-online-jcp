@@ -143,6 +143,12 @@ export const productSchema = z
     description: optionalText(2000),
   });
 
+export const productUnitSchema = z.object({
+  unit: z.string().trim().min(1, "required").max(30, "tooLong"),
+  listPrice: z.string().trim().min(1, "required"),
+  minPrice: z.string().trim().optional().default(""),
+});
+
 // ── Quotations ──
 // The editor sends one JSON payload. Amounts arrive as the text people typed and are parsed on
 // the server (parseQuantity / parseBahtToSatang / parsePercent); totals are always recomputed.
@@ -155,7 +161,7 @@ const discountInput = z.object({
 export const quotationLineSchema = z.object({
   productId: z.preprocess(emptyToUndefined, z.string().max(40).optional()),
   name: z.string().trim().max(300, "tooLong").default(""), // custom lines only
-  unit: z.string().trim().max(30, "tooLong").default(""), // custom lines only
+  unit: z.string().trim().max(30, "tooLong").default(""), // custom lines: typed unit; product lines: chosen unit ("" = main unit)
   packSize: z.string().trim().max(60, "tooLong").default(""), // optional free text, e.g. "72 ม้วน/ลัง"
   quantity: z.string().trim().max(20),
   unitPrice: z.string().trim().max(20),

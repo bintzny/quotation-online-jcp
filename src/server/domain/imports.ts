@@ -368,6 +368,27 @@ export function parseProductRow(raw: Record<string, unknown>, rowNumber: number)
   };
 }
 
+export type ProductUnitRow = Pick<ProductRow, "rowNumber" | "unit" | "listPriceSatang" | "minPriceSatang">;
+export type ProductGroup = { product: ProductRow; units: ProductUnitRow[] };
+
+/**
+ * Rows with the same code but a different unit are one product with several units: the first row of
+ * a code gives the product's fields and its primary unit, later rows only add units. A row whose
+ * code and unit were both seen before is a duplicate (reported, not applied).
+ */
+export function groupProductRows(rows: ProductRow[]): { groups: ProductGroup[]; duplicates: number[] } {
+  const byCode = new Map<string, ProductGroup>();
+  const duplicates: number[] = [];
+  for (const row of rows) {
+    const g = byCode.get(row.code);
+    const unit: ProductUnitRow = { rowNumber: row.rowNumber, unit: row.unit, listPriceSatang: row.listPriceSatang, minPriceSatang: row.minPriceSatang };
+    if (!g) byCode.set(row.code, { product: row, units: [unit] });
+    else if (g.units.some((u) => u.unit === row.unit)) duplicates.push(row.rowNumber);
+    else g.units.push(unit);
+  }
+  return { groups: [...byCode.values()], duplicates };
+}
+
 // ── Last sale dates from Express (M6) ─────────────────────────────────
 
 export const LAST_SALE_COLUMNS: Column[] = [

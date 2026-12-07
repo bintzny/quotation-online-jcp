@@ -32,6 +32,8 @@ export type EditorLine = {
   quantity: string;
   unitPrice: string;
   listPriceSatang?: number;
+  /** The product's units with their list prices (never minimum prices); the line's unit is one of them. */
+  units?: { unit: string; listPriceSatang: number }[];
   discount: EditorDiscount;
 };
 export type EditorInitial = {
@@ -102,7 +104,7 @@ function payloadOf(s: {
     items: s.items.map((l) => ({
       productId: l.productId ?? "",
       name: l.productId ? "" : l.name,
-      unit: l.productId ? "" : l.unit,
+      unit: l.unit, // product lines: the chosen unit, the server prices that one
       packSize: l.packSize,
       quantity: l.quantity,
       unitPrice: l.unitPrice,
@@ -201,9 +203,14 @@ export function QuotationEditor({
   const addProduct = (p: ProductHit) => {
     setItems((prev) => [...prev, {
       key: newKey(), productId: p.id, code: p.code, name: p.name, unit: p.unit, isService: p.isService, packSize: "",
-      quantity: "1", unitPrice: satangToInput(p.listPriceSatang), listPriceSatang: p.listPriceSatang, discount: { type: "NONE", value: "" },
+      quantity: "1", unitPrice: satangToInput(p.listPriceSatang), listPriceSatang: p.listPriceSatang, units: p.units, discount: { type: "NONE", value: "" },
     }]);
     setDirty(true);
+  };
+  // Another unit of the same product: its own list price becomes the line's price (the server re-checks it).
+  const changeUnit = (key: string, unit: string) => {
+    const u = items.find((l) => l.key === key)?.units?.find((x) => x.unit === unit);
+    if (u) updateLine(key, { unit: u.unit, listPriceSatang: u.listPriceSatang, unitPrice: satangToInput(u.listPriceSatang) });
   };
   const addCustomLine = () => {
     setItems((prev) => [...prev, { key: newKey(), name: "", unit: "", isService: false, packSize: "", quantity: "1", unitPrice: "", discount: { type: "NONE", value: "" } }]);
@@ -358,7 +365,11 @@ export function QuotationEditor({
                     <Input id={`${l.key}-qty`} inputMode="decimal" value={l.quantity} onChange={(e) => updateLine(l.key, { quantity: e.target.value })} className="text-right" />
                   </Field>
                   <Field label={t("lineFields.unit")} htmlFor={`${l.key}-unit`}>
-                    {l.productId ? (
+                    {l.productId && l.units && l.units.length > 1 ? (
+                      <NativeSelect id={`${l.key}-unit`} value={l.unit} onChange={(e) => changeUnit(l.key, e.target.value)}>
+                        {l.units.map((u) => <option key={u.unit} value={u.unit}>{u.unit}</option>)}
+                      </NativeSelect>
+                    ) : l.productId ? (
                       <div className="flex h-10 items-center text-sm md:h-9">{l.unit}</div>
                     ) : (
                       <Input id={`${l.key}-unit`} value={l.unit} maxLength={30} onChange={(e) => updateLine(l.key, { unit: e.target.value })} />

@@ -396,10 +396,31 @@ model Product {
   updatedAt       DateTime @updatedAt @db.Timestamptz(3)
 
   quotationItems QuotationItem[]
+  units          ProductUnit[]
 
   @@index([category])
   @@index([categoryCode])
   @@map("product")
+}
+
+/// One selling unit of a product, each with its own prices (no conversion rate between units).
+/// The row with isPrimary mirrors Product.unit / listPriceSatang / minPriceSatang, which stay the source
+/// for old quotations and reports; the product form and the import keep the two in sync.
+/// minPriceSatang is never sent to sales users, same as on Product.
+model ProductUnit {
+  id              String   @id @default(cuid())
+  productId       String
+  unit            String
+  listPriceSatang Int
+  minPriceSatang  Int?
+  isPrimary       Boolean  @default(false)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, unit])
+  @@map("product_unit")
 }
 
 // ───────────────────────────── Quotations ─────────────────────────────

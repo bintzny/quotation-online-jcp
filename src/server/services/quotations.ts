@@ -80,8 +80,24 @@ export async function searchProducts(q: string) {
     },
     orderBy: [{ code: "asc" }],
     take: 20,
-    select: { id: true, code: true, name: true, unit: true, listPriceSatang: true, isService: true },
+    // minPriceSatang is deliberately not selected, here or on the units: sales users never get it
+    select: {
+      id: true, code: true, name: true, unit: true, listPriceSatang: true, isService: true,
+      units: { select: { unit: true, listPriceSatang: true }, orderBy: [{ isPrimary: "desc" }, { unit: "asc" }] },
+    },
   });
+}
+
+/** Units (without minimum prices) for the given products, primary first: what the editor offers per line. */
+export async function unitOptionsFor(productIds: string[]) {
+  const rows = await prisma.productUnit.findMany({
+    where: { productId: { in: productIds } },
+    select: { productId: true, unit: true, listPriceSatang: true },
+    orderBy: [{ isPrimary: "desc" }, { unit: "asc" }],
+  });
+  const byProduct = new Map<string, { unit: string; listPriceSatang: number }[]>();
+  for (const r of rows) (byProduct.get(r.productId) ?? byProduct.set(r.productId, []).get(r.productId)!).push({ unit: r.unit, listPriceSatang: r.listPriceSatang });
+  return byProduct;
 }
 
 // ── Turning an editor payload into checked, priced data ──
@@ -176,7 +192,10 @@ export async function resolveQuotation(
   const products = new Map(
     (await prisma.product.findMany({
       where: { id: { in: productIds } },
-      select: { id: true, code: true, name: true, nameEn: true, unit: true, listPriceSatang: true, minPriceSatang: true, isService: true, active: true },
+      select: {
+        id: true, code: true, name: true, nameEn: true, unit: true, listPriceSatang: true, minPriceSatang: true, isService: true, active: true,
+        units: { select: { unit: true, listPriceSatang: true, minPriceSatang: true } },
+      },
     })).map((p) => [p.id, p]),
   );
 
@@ -196,7 +215,13 @@ export async function resolveQuotation(
       const p = products.get(item.productId);
       if (!p) errs.product = "invalid";
       else if (!p.active) errs.product = "productInactive";
-      else base = { productId: p.id, productCode: p.code, name: p.name, nameEn: p.nameEn, unit: p.unit, isService: p.isService, listPriceSatang: p.listPriceSatang, minPriceSatang: p.minPriceSatang };
+      else {
+        // The line names the unit it was priced in; empty means the product's main unit. Prices (and the
+        // minimum used for the approval check) are those of that unit, never what the browser sent.
+        const u = item.unit ? p.units.find((x) => x.unit === item.unit) : { unit: p.unit, listPriceSatang: p.listPriceSatang, minPriceSatang: p.minPriceSatang };
+        if (!u) errs.unit = "invalid";
+        else base = { productId: p.id, productCode: p.code, name: p.name, nameEn: p.nameEn, unit: u.unit, isService: p.isService, listPriceSatang: u.listPriceSatang, minPriceSatang: u.minPriceSatang };
+      }
     } else {
       if (!item.name) errs.name = "required";
       if (!item.unit) errs.unit = "required";

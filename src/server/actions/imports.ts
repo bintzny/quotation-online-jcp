@@ -6,8 +6,9 @@ import { prisma } from "@/server/db";
 import { writeAudit } from "@/server/audit";
 import { requireRole } from "@/server/session";
 import { readSheet } from "@/server/excel";
+import { syncPrimaryUnit } from "@/server/product-units";
 import {
-  CUSTOMER_COLUMNS, LAST_SALE_COLUMNS, PRODUCT_COLUMNS, matchLastSales, parseCustomerRow, parseLastSaleRow, parseProductRow, planCustomerImport,
+  CUSTOMER_COLUMNS, LAST_SALE_COLUMNS, PRODUCT_COLUMNS, groupProductRows, matchLastSales, parseCustomerRow, parseLastSaleRow, parseProductRow, planCustomerImport,
   type CustomerPlan, type ExistingCustomer, type LastSaleRow, type ProductRow, type RowError,
 } from "@/server/domain/imports";
 import { checkSaleDate, parseSaleDate } from "@/server/domain/dormant";
@@ -256,24 +257,22 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
   const sheet = await readSheet(file, PRODUCT_COLUMNS);
   if (!sheet.ok) return { fileError: sheet.error, missing: sheet.missing };
 
-  const seen = new Set<string>();
-  const duplicates: number[] = [];
   const errors: { row: number; errors: RowError[] }[] = [];
-  const valid: ProductRow[] = [];
+  const parsed: ProductRow[] = [];
   for (const { rowNumber, raw } of sheet.rows) {
     const r = parseProductRow(raw, rowNumber);
     if (!r.ok) { errors.push({ row: rowNumber, errors: r.errors }); continue; }
-    if (seen.has(r.row.code)) { duplicates.push(rowNumber); continue; }
-    seen.add(r.row.code);
-    valid.push(r.row);
+    parsed.push(r.row);
   }
+  // Same code, different unit: one product with several units. Same code and unit again: a duplicate row.
+  const { groups, duplicates } = groupProductRows(parsed);
   const existingCodes = new Set(
-    (await prisma.product.findMany({ where: { code: { in: [...seen] } }, select: { code: true } })).map((p) => p.code),
+    (await prisma.product.findMany({ where: { code: { in: groups.map((g) => g.product.code) } }, select: { code: true } })).map((p) => p.code),
   );
   const summary = {
     rows: sheet.rows.length,
-    create: valid.filter((v) => !existingCodes.has(v.code)).length,
-    update: valid.filter((v) => existingCodes.has(v.code)).length,
+    create: groups.filter((g) => !existingCodes.has(g.product.code)).length,
+    update: groups.filter((g) => existingCodes.has(g.product.code)).length,
     conflict: 0,
     error: errors.length + duplicates.length,
   };
@@ -282,19 +281,29 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
 
   await prisma.$transaction(async (tx) => {
     const before = new Map(
-      (await tx.product.findMany({ where: { code: { in: valid.map((v) => v.code) } }, select: { id: true, code: true, minPriceSatang: true } }))
-        .map((p) => [p.code, p]),
+      (await tx.product.findMany({
+        where: { code: { in: groups.map((g) => g.product.code) } },
+        select: { id: true, code: true, minPriceSatang: true, units: { select: { unit: true, minPriceSatang: true } } },
+      })).map((p) => [p.code, p]),
     );
-    const toCreate = valid.filter((v) => !before.has(v.code));
+    const toCreate = groups.filter((g) => !before.has(g.product.code));
     for (const c of chunks(toCreate)) {
-      await tx.product.createMany({
-        data: c.map((v) => ({
+      const created = await tx.product.createManyAndReturn({
+        data: c.map(({ product: v }) => ({
           code: v.code, name: v.name, nameEn: v.nameEn, categoryCode: v.categoryCode, category: v.category, unit: v.unit,
           listPriceSatang: v.listPriceSatang, minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active,
         })),
+        select: { id: true, code: true },
+      });
+      const idOf = new Map(created.map((p) => [p.code, p.id]));
+      await tx.productUnit.createMany({
+        data: c.flatMap((g) => g.units.map((u, i) => ({
+          productId: idOf.get(g.product.code)!, unit: u.unit, listPriceSatang: u.listPriceSatang, minPriceSatang: u.minPriceSatang, isPrimary: i === 0,
+        }))),
       });
     }
-    for (const v of valid.filter((x) => before.has(x.code))) {
+    for (const g of groups.filter((x) => before.has(x.product.code))) {
+      const v = g.product;
       const prev = before.get(v.code)!;
       await tx.product.update({
         where: { code: v.code },
@@ -303,10 +312,23 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
           minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active,
         },
       });
-      if (prev.minPriceSatang !== v.minPriceSatang) {
+      await syncPrimaryUnit(tx, prev.id, v);
+      const changedMin: { unit: string; before: number | null; after: number | null }[] = [];
+      if (prev.minPriceSatang !== v.minPriceSatang) changedMin.push({ unit: v.unit, before: prev.minPriceSatang, after: v.minPriceSatang });
+      // later rows add or update the other units; units not in the file are left alone
+      for (const u of g.units.slice(1)) {
+        const old = prev.units.find((x) => x.unit === u.unit);
+        await tx.productUnit.upsert({
+          where: { productId_unit: { productId: prev.id, unit: u.unit } },
+          create: { productId: prev.id, unit: u.unit, listPriceSatang: u.listPriceSatang, minPriceSatang: u.minPriceSatang },
+          update: { listPriceSatang: u.listPriceSatang, minPriceSatang: u.minPriceSatang },
+        });
+        if (old && old.minPriceSatang !== u.minPriceSatang) changedMin.push({ unit: u.unit, before: old.minPriceSatang, after: u.minPriceSatang });
+      }
+      if (changedMin.length) {
         await writeAudit({
           actorId: admin.id, action: "product.update_min_price", entityType: "product", entityId: prev.id,
-          before: { minPriceSatang: prev.minPriceSatang }, after: { minPriceSatang: v.minPriceSatang, source: "import" },
+          before: { minPriceSatang: prev.minPriceSatang }, after: { minPriceSatang: v.minPriceSatang, changedUnits: changedMin, source: "import" },
         }, tx);
       }
     }

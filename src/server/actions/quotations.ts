@@ -504,18 +504,23 @@ export async function copyQuotationAction(id: string): Promise<QuotationFormStat
   const products = new Map(
     (await prisma.product.findMany({
       where: { id: { in: src.items.map((i) => i.productId).filter((x): x is string => !!x) }, active: true },
-      select: { id: true, listPriceSatang: true },
+      select: { id: true, unit: true, listPriceSatang: true, units: { select: { unit: true, listPriceSatang: true } } },
     })).map((p) => [p.id, p]),
   );
+  // the unit the old line used, if the product still has it; otherwise the product's main unit
+  const unitOf = (it: (typeof src.items)[number]) => {
+    const p = products.get(it.productId!)!;
+    return p.units.find((u) => u.unit === it.unit) ?? { unit: p.unit, listPriceSatang: p.listPriceSatang };
+  };
   const items = src.items
     .filter((it) => it.productId === null ? it.productCode === null : products.has(it.productId))
     .map((it) => ({
       productId: it.productId ?? undefined,
       name: it.productId ? "" : it.name,
-      unit: it.productId ? "" : it.unit,
+      unit: it.productId ? unitOf(it).unit : it.unit,
       packSize: it.packSize ?? "",
       quantity: String(it.quantityMilli / 1000),
-      unitPrice: satangToInput(it.productId ? products.get(it.productId)!.listPriceSatang : it.unitPriceSatang),
+      unitPrice: satangToInput(it.productId ? unitOf(it).listPriceSatang : it.unitPriceSatang),
       discount: {
         type: it.discountType,
         value: discountText(it.discountType, it.discountValue),
