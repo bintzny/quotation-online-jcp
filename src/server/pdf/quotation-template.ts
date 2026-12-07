@@ -108,6 +108,9 @@ export function renderQuotationHtml(doc: QuotationDocument, fontCss: string): st
     if (inName) return name;
     return `${name} (${branchOf(code)}${branchName && branchName !== "สำนักงานใหญ่" ? ` ${branchName}` : ""})`;
   };
+  // A person's tax ID is their national ID (starts with 1-8); a company's starts with 0. People have no
+  // head office, and some are stored as JURISTIC after the Express import, so the number decides.
+  const customerHasBranch = !!cu.taxId && (cu.taxId.startsWith("0") || cu.branchCode !== "00000");
   const logo = imgSrc(c.logo);
   const signature = imgSrc(doc.seller.signature);
   const words = doc.lang === "th" ? bahtText(doc.totalSatang) : bahtTextEn(doc.totalSatang);
@@ -142,9 +145,9 @@ body { font-family: "Sarabun", sans-serif; font-size: 10.5pt; line-height: 1.45;
 .watermark { position: fixed; top: 38%; left: 0; right: 0; text-align: center; font-size: 110pt; font-weight: 700; color: rgba(200, 30, 30, 0.13); transform: rotate(-28deg); z-index: 0; pointer-events: none; }
 .content { position: relative; z-index: 1; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 5px 0 8px; border-bottom: 2px solid #111; } /* top padding: Thai tone marks on the first line are clipped at the page edge without it */
-.company { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
-.company img { max-height: 62px; max-width: 120px; object-fit: contain; }
-.company .name { font-size: 14pt; font-weight: 700; line-height: 1.25; }
+.company { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.company img { max-height: 88px; max-width: 130px; object-fit: contain; flex-shrink: 0; }
+.company .name { font-size: 13pt; font-weight: 700; line-height: 1.25; }
 .company .meta { font-size: 9pt; color: #333; white-space: pre-line; }
 .doc-title { text-align: right; flex-shrink: 0; }
 .doc-title .t1 { font-size: 20pt; font-weight: 700; letter-spacing: 0.5px; line-height: 1.5; } /* Thai upper glyphs (ใ ไ ็ ่) rise above a tight line box; at the page top they get clipped */
@@ -206,7 +209,7 @@ ${watermark}
 <section class="info">
   <div class="box">
     <div class="label">${L.customer}</div>
-    <div class="strong">${esc(cu.taxId ? withBranch(cu.name, cu.branchCode, cu.branchName) : cu.name)}</div>
+    <div class="strong">${esc(customerHasBranch ? withBranch(cu.name, cu.branchCode, cu.branchName) : cu.name)}</div>
     <div class="pre">${esc(cu.address)}</div>
     ${cu.taxId ? `<div>${L.taxId} ${esc(cu.taxId)}</div>` : ""}
     ${cu.contactName ? `<div>${L.contact}: ${esc(cu.contactName)}${cu.contactPhone ? ` · ${L.tel} ${phoneHtml(cu.contactPhone)}` : ""}${cu.contactEmail ? ` · ${esc(cu.contactEmail)}` : ""}</div>` : ""}

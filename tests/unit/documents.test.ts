@@ -116,6 +116,8 @@ describe("quotation PDF template", () => {
     expect(customerName({ name: "บริษัท ก จำกัด (สำนักงานใหญ่)" })).toBe("บริษัท ก จำกัด (สำนักงานใหญ่)");
     expect(customerName({ name: "บริษัท ก จำกัด (สาขาที่ 00004)" })).toBe("บริษัท ก จำกัด (สาขาที่ 00004)");
     expect(renderQuotationHtml(doc(), "")).toContain('<div class="strong">ลูกค้า</div>'); // individual without a tax ID
+    const person = renderQuotationHtml(doc({ customer: { ...doc().customer, name: "คุณ ก", taxId: "1101700203451" } }), "");
+    expect(person).toContain('<div class="strong">คุณ ก</div>'); // a person has no head office
   });
   it("prints head office / branch after the issuing company's name", () => {
     const d = doc();
