@@ -7,6 +7,12 @@ const nextConfig: NextConfig = {
   // Every page in this app is per-user and behind login, so Cache Components /
   // partial prefetching are left off: all data is read fresh on each request.
   reactCompiler: true,
+  // Dev only: extra hostnames (e.g. this PC's LAN IP, for testing on phones) allowed to load
+  // dev assets. Comma-separated in DEV_ALLOWED_ORIGINS; pair with BETTER_AUTH_TRUSTED_ORIGINS.
+  allowedDevOrigins: (process.env.DEV_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
   experimental: {
     // Excel imports and PO files (≤ 10 MB) are uploaded through server actions; the proxy
     // buffers request bodies up to its own limit, so both leave room for the form overhead.
