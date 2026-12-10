@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ChevronRightIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { requireUser } from "@/server/session";
 import { isManager } from "@/server/domain/customers";
-import { listCustomers, type CustomerScope } from "@/server/services/customers";
+import { listCustomers, SALES_SEARCH_LIMIT, type CustomerScope } from "@/server/services/customers";
 import { PageHeader } from "@/components/page-header";
 import { Pagination } from "@/components/pagination";
 import { SearchBar } from "@/components/search-bar";
@@ -29,12 +29,13 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   const q = typeof sp.q === "string" ? sp.q : undefined;
   const scopeParam = typeof sp.scope === "string" && (SCOPES as string[]).includes(sp.scope) ? (sp.scope as CustomerScope) : undefined;
   const page = parsePage(sp.page);
-  const { items, total, pageCount, scope } = await listCustomers(viewer, { q, scope: scopeParam, page });
+  const { items, total, pageCount, scope, salesSearch, capped } = await listCustomers(viewer, { q, scope: scopeParam, page });
 
   const scopeLabel: Record<CustomerScope, string> = {
     mine: t("customers.scopeMine"), all: t("customers.scopeAll"), unowned: t("customers.scopeUnowned"), pending: t("customers.scopePending"),
   };
-  const visibleScopes = isManager(viewer) ? SCOPES : SCOPES.filter((s) => s !== "pending");
+  // Salespeople have no "all" tab: other people's customers are only found by searching.
+  const visibleScopes = isManager(viewer) ? SCOPES : SCOPES.filter((s) => s !== "pending" && s !== "all");
 
   return (
     <div>
@@ -53,10 +54,10 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
             <Link
               key={s}
               href={`/customers?scope=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-              aria-current={scope === s ? "page" : undefined}
+              aria-current={scope === s && !salesSearch ? "page" : undefined}
               className={cn(
                 "rounded-full border px-4 py-2.5 text-sm transition-colors",
-                scope === s ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+                scope === s && !salesSearch ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
               )}
             >
               {scopeLabel[s]}
@@ -64,7 +65,17 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
           ))}
         </nav>
         <SearchBar q={q} placeholder={t("customers.searchPlaceholder")} label={t("common.search")} hidden={{ scope }} />
-        <p className="text-xs text-muted-foreground">{t("common.resultCount", { count: total })}</p>
+        {salesSearch ? (
+          <p className="text-xs text-muted-foreground">
+            {t("customers.salesSearchNote", { count: total })}
+            {capped && ` ${t("customers.salesSearchCapped", { limit: SALES_SEARCH_LIMIT })}`}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("common.resultCount", { count: total })}
+            {!isManager(viewer) && ` · ${t("customers.salesSearchHint")}`}
+          </p>
+        )}
       </div>
 
       {items.length === 0 ? (

@@ -10,16 +10,32 @@ export const PAGE_SIZE = 50;
 
 export type CustomerScope = "mine" | "all" | "unowned" | "pending";
 
+/** Salespeople see other people's customers only through a search, at most this many rows. */
+export const SALES_SEARCH_LIMIT = 20;
+/** ...and only once the search text is at least this long. */
+export const SALES_SEARCH_MIN_LENGTH = 3;
+
 export async function listCustomers(
   viewer: Viewer,
   opts: { q?: string; scope?: CustomerScope; ownerId?: string; page?: number },
 ) {
   const manager = isManager(viewer);
-  const scope: CustomerScope = opts.scope ?? (manager ? "all" : "mine");
-  const page = Math.max(1, opts.page ?? 1);
   const q = opts.q?.trim();
+  // Salespeople cannot browse the whole customer list. Without a search they get their own or the
+  // unowned customers; a search looks at every customer (so they can see a customer is already
+  // taken before adding it again), but returns only the first SALES_SEARCH_LIMIT matches.
+  let scope: CustomerScope = opts.scope ?? (manager ? "all" : "mine");
+  if (!manager) {
+    if (q) scope = "all";
+    else if (scope === "all" || scope === "pending") scope = "mine";
+  }
+  const salesSearch = !manager && !!q;
+  const page = salesSearch ? 1 : Math.max(1, opts.page ?? 1);
+  const take = salesSearch ? SALES_SEARCH_LIMIT : PAGE_SIZE;
 
   const where: Prisma.CustomerWhereInput = {};
+  // a very short search text would match almost everyone: keep it to customers they may open
+  if (salesSearch && q!.length < SALES_SEARCH_MIN_LENGTH) where.AND = [{ OR: [{ ownerId: viewer.id }, { ownerId: null, status: "ACTIVE" }] }];
   if (scope === "mine") where.ownerId = viewer.id;
   if (scope === "unowned") Object.assign(where, { ownerId: null, status: "ACTIVE" });
   if (scope === "pending") where.status = "PENDING_OWNER";
@@ -51,8 +67,8 @@ export async function listCustomers(
     prisma.customer.findMany({
       where,
       orderBy: [{ name: "asc" }],
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
+      skip: (page - 1) * take,
+      take,
       select: {
         id: true, type: true, name: true, taxId: true, branchCode: true, branchName: true, phone: true,
         status: true, ownerId: true, owner: { select: { name: true } },
@@ -78,7 +94,15 @@ export async function listCustomers(
       canEdit: canEditCustomer(viewer, r),
     };
   });
-  return { items, total, page, pageCount: Math.max(1, Math.ceil(total / PAGE_SIZE)), scope };
+  return {
+    items,
+    total: salesSearch ? items.length : total,
+    page,
+    pageCount: salesSearch ? 1 : Math.max(1, Math.ceil(total / PAGE_SIZE)),
+    scope,
+    salesSearch,
+    capped: salesSearch && total > take, // more matches than shown: type more of the name
+  };
 }
 
 /** Full record when allowed, otherwise only what the "owned by X" notice needs. */
