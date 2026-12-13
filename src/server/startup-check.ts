@@ -1,5 +1,5 @@
 // Node.js only (loaded from src/instrumentation.ts). In production, refuse to start with settings that
-// would leave the system half-working: no mail, no scheduled jobs, files on a disk wiped on every deploy.
+// would leave the system half-working: no scheduled jobs, a bad mail sender, files on a disk wiped on every deploy.
 // ALLOW_INCOMPLETE_ENV=1 skips the stop for a local `next start` test only; never set it on Render.
 import { checkProductionEnv } from "@/server/domain/env-check";
 

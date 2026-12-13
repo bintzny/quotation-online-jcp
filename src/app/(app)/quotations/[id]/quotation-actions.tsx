@@ -35,7 +35,7 @@ export function QuotationActions({
   version: number;
   allowed: Allowed;
   watermark: "draft" | "cancelled" | null;
-  email: { to: string; senderConfigured: boolean };
+  email: { enabled: boolean; to: string; senderConfigured: boolean };
   approval: ApprovalActions;
 }) {
   const t = useTranslations("quotations");
@@ -117,7 +117,7 @@ export function QuotationActions({
           {tc("edit")}
         </Link>
       )}
-      {allowed.send && (
+      {allowed.send && email.enabled && (
         <Button onClick={() => { setMailErrors({}); setConfirm("email"); }} disabled={pending}>
           <MailIcon />
           {t("sendEmail")}

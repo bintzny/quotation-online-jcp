@@ -49,15 +49,20 @@ describe("production settings", () => {
   });
   it("names each missing or unsafe setting", () => {
     const { errors } = checkProductionEnv({
-      ...good, APP_URL: "http://quotation.example.co.th", STORAGE_DIR: "storage", CRON_SECRET: "short", RESEND_API_KEY: "",
+      ...good, APP_URL: "http://quotation.example.co.th", STORAGE_DIR: "storage", CRON_SECRET: "short",
     });
     const keys = errors.map((e) => e.split(":")[0]);
-    expect(keys).toEqual(expect.arrayContaining(["APP_URL", "STORAGE_DIR", "CRON_SECRET", "RESEND_API_KEY"]));
+    expect(keys).toEqual(expect.arrayContaining(["APP_URL", "STORAGE_DIR", "CRON_SECRET"]));
     expect(checkProductionEnv({ ...good, BETTER_AUTH_URL: "https://other.example.com" }).errors[0]).toMatch(/same site/);
     expect(checkProductionEnv({ ...good, MAIL_FROM: "Quotation JCP" }).errors[0]).toMatch(/^MAIL_FROM/);
     // on Render, files outside the mounted disk vanish on every deploy
     expect(checkProductionEnv({ ...good, RENDER: "true", STORAGE_DIR: "/tmp/storage" }).errors[0]).toMatch(/^STORAGE_DIR/);
     expect(checkProductionEnv({ ...good, RENDER: "true" }).errors).toEqual([]);
+  });
+  it("runs with email switched off, with a warning; MAIL_FROM is only needed when email is on", () => {
+    const off = checkProductionEnv({ ...good, RESEND_API_KEY: "", MAIL_FROM: "" });
+    expect(off.errors).toEqual([]);
+    expect(off.warnings).toEqual([expect.stringMatching(/^RESEND_API_KEY.*email is off/)]);
   });
   it("warns until the client IP header is configured", () => {
     expect(checkProductionEnv({ ...good, CLIENT_IP_HEADER: "" }).warnings).toHaveLength(1);

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/server/db";
+import { mailEnabled } from "@/server/mail";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { AlertTriangleIcon, CalendarClockIcon, CheckCircle2Icon, ClockIcon, FileDownIcon, TrophyIcon, XCircleIcon } from "lucide-react";
 import { canCloseQuotation, canRecordFollowup, dateOnlyString, today } from "@/server/domain/followups";
@@ -55,7 +56,7 @@ export default async function QuotationPage({ params, searchParams }: PageProps<
     cancel: canCancel(viewer, q),
   };
   const watermark = pdfWatermark(q);
-  const emailDefaults = { to: q.contactEmail ?? "", senderConfigured: !!q.company.senderEmail };
+  const emailDefaults = { enabled: mailEnabled(), to: q.contactEmail ?? "", senderConfigured: !!q.company.senderEmail };
   const history = await approvalHistory(q.id);
   const followups = await quotationFollowups(q.id);
   const canFollowUp = canRecordFollowup(viewer, q);

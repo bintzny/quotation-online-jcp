@@ -5,7 +5,7 @@ import { formatSatang } from "@/server/domain/money";
 import { DORMANT_BELL_SUMMARY_OVER, dormantAlertDue, isSnoozed } from "@/server/domain/dormant";
 import { notifyCustomer } from "@/server/notifications";
 import { esc } from "@/server/pdf/quotation-template";
-import { sendMail } from "@/server/mail";
+import { mailEnabled, sendMail } from "@/server/mail";
 import { dormantWhere, listDormant } from "@/server/services/dormant";
 import { getDormantMonths } from "@/server/settings";
 
@@ -92,6 +92,7 @@ export function weekStart(now: Date): Date {
 }
 
 async function sendWeeklyDigests(months: number, now: Date) {
+  if (!mailEnabled()) return 0;
   const periodStart = weekStart(now);
   const owners = await prisma.user.findMany({
     where: { banned: { not: true }, role: { contains: "sales" }, ownedCustomers: { some: { status: "ACTIVE", ...dormantWhere(months, now) } } },

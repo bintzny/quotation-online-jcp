@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
-import { sendMail } from "@/server/mail";
+import { mailEnabled, sendMail } from "@/server/mail";
 import { formatSatang } from "@/server/domain/money";
 import { esc } from "@/server/pdf/quotation-template";
 
@@ -106,6 +106,7 @@ export function quotationLink(quotationId: string) {
 
 /** Send to each recipient separately (approvers do not see each other's addresses). Never throws. */
 export async function sendApprovalEmails(kind: EmailKind, to: string[], d: Parameters<typeof approvalEmailContent>[1]) {
+  if (!mailEnabled()) return; // email off: the in-app notification is all
   const content = approvalEmailContent(kind, d);
   for (const address of [...new Set(to)]) {
     try {

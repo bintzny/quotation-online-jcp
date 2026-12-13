@@ -6,7 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { admin, twoFactor } from "better-auth/plugins";
 import { ac, roles } from "@/lib/permissions";
 import { prisma } from "@/server/db";
-import { sendMail } from "@/server/mail";
+import { mailEnabled, sendMail } from "@/server/mail";
 import { LOCK_MINUTES, MAX_FAILED_LOGINS } from "@/server/domain/lockout";
 import { isBlockedOverHttp } from "@/server/domain/auth-routes";
 import { ipConfig } from "@/server/domain/client-ip";
@@ -67,6 +67,9 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     resetPasswordTokenExpiresIn: 60 * 60, // 1 hour
     sendResetPassword: async ({ user, url }) => {
+      // Email off: the forgot-password page tells people to ask an administrator instead;
+      // a direct call to the endpoint gets the usual "sent" answer and nothing happens.
+      if (!mailEnabled()) return;
       await sendMail({
         to: user.email,
         subject: "ตั้งรหัสผ่านใหม่ / Reset your password — Quotation JCP",
@@ -100,7 +103,7 @@ export const auth = betterAuth({
     },
   },
 
-  // Rate limits key on the client IP. Behind Render, set CLIENT_IP_HEADER once verified (docs/deploy.md);
+  // Rate limits key on the client IP. Set CLIENT_IP_HEADER to the header the proxy writes (VPS: x-real-ip from Caddy, docs/deploy.md);
   // until then a forwarded list is not trusted and Better Auth falls back to a shared bucket.
   ...(clientIpHeader ? { advanced: { ipAddress: { ipAddressHeaders: [clientIpHeader] } } } : {}),
 

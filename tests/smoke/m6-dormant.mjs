@@ -4,7 +4,7 @@
 // Temporary customers (owned by sales1 and sales2) and two temporary quotations are created and
 // removed by the test. Checks the inactive-customer rules end to end over HTTP: the daily job's
 // bells (once per inactive period), the home and inactive lists, what another salesperson sees,
-// executive pages, the weekly email (development outbox), the Express template, settings access,
+// executive pages, the weekly email (development outbox: start the dev server with MAIL_DEV_OUTBOX=1), the Express template, settings access,
 // bell links, and the database rules for lost customers and takeover requests.
 // Note: the daily job runs over the whole development database (as in production).
 // Requests, approvals, transfers, outcomes and the Express import are exercised in the browser run.

@@ -25,7 +25,7 @@ import { approvalCovers, coveredLines } from "@/server/domain/approvals";
 import { latestApprovedLines, linesFromItems, withdrawPending } from "@/server/services/approvals";
 import { executives, notify } from "@/server/notifications";
 import { quotationEmail } from "@/server/pdf/quotation-email";
-import { formatFrom, sendMail } from "@/server/mail";
+import { formatFrom, mailEnabled, sendMail } from "@/server/mail";
 import { deleteObject, newKey, putObject } from "@/server/storage";
 import { zodFieldErrors } from "./form-state";
 
@@ -335,6 +335,7 @@ async function issueToCustomer(id: string, version: number, email: EmailRequest 
 
   let sender: { from: string; companyName: string } | null = null;
   if (email) {
+    if (!mailEnabled()) return { error: "quotations.errors.emailOff" };
     const company = await prisma.company.findUniqueOrThrow({ where: { id: q.companyId }, select: { nameTh: true, nameEn: true, senderEmail: true, senderName: true } });
     if (!company.senderEmail) return { error: "quotations.errors.noSender" };
     const companyName = q.pdfLanguage === "EN" ? company.nameEn || company.nameTh : company.nameTh;

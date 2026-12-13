@@ -4,8 +4,17 @@ import { putObject } from "@/server/storage";
 
 // Outgoing email.
 // - RESEND_API_KEY set: sent through Resend (each sender domain must be verified there, SPF/DKIM).
-// - Development without a key: written to storage/outbox/ (JSON + attachments) and logged.
-// - Production without a key: fails loudly instead of silently dropping mail.
+// - Development without a key and with MAIL_DEV_OUTBOX=1: written to storage/outbox/ (JSON +
+//   attachments) and logged, for testing the email features.
+// - Otherwise without a key (production, or development without MAIL_DEV_OUTBOX): email is switched off. Callers check mailEnabled() and skip or hide
+//   the feature (quotation email, password reset link, approval and weekly emails); sendMail itself
+//   still refuses, so nothing is silently dropped by a caller that forgot to check.
+
+/** Whether this installation sends email at all. Read at request time, never baked in at build. */
+export function mailEnabled(): boolean {
+  if (process.env.RESEND_API_KEY) return true;
+  return process.env.NODE_ENV !== "production" && process.env.MAIL_DEV_OUTBOX === "1";
+}
 
 export type MailAttachment = { filename: string; content: Buffer };
 export type MailMessage = {
@@ -62,7 +71,7 @@ export async function sendMail(msg: MailMessage): Promise<{ id: string | null }>
     return { id: body?.id ?? null };
   }
 
-  if (process.env.NODE_ENV === "production") throw new Error("Email delivery is not configured (RESEND_API_KEY)");
+  if (!mailEnabled()) throw new Error("Email is switched off (no RESEND_API_KEY)");
 
   // development outbox
   const stamp = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomBytes(3).toString("hex")}`;

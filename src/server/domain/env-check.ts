@@ -32,12 +32,17 @@ export function checkProductionEnv(env: Env): { errors: string[]; warnings: stri
   if (env.RENDER && env.STORAGE_DIR && !env.STORAGE_DIR.startsWith("/var/data/")) {
     errors.push("STORAGE_DIR: on Render it must be on the disk mounted at /var/data");
   }
-  need("RESEND_API_KEY", !!env.RESEND_API_KEY, "not set (mail cannot be sent)");
-  need("MAIL_FROM", /<[^<>\s]+@[^<>\s]+>|^[^<>\s]+@[^<>\s]+$/.test(env.MAIL_FROM ?? ""), "a sender such as \"Quotation JCP\" <no-reply@example.com>");
+  // Email is optional: without RESEND_API_KEY it is switched off (no quotation email, no reset link,
+  // in-app notifications only). With a key, the system sender must be valid.
+  if (env.RESEND_API_KEY) {
+    need("MAIL_FROM", /<[^<>\s]+@[^<>\s]+>|^[^<>\s]+@[^<>\s]+$/.test(env.MAIL_FROM ?? ""), "a sender such as \"Quotation JCP\" <no-reply@example.com>");
+  } else {
+    warnings.push("RESEND_API_KEY is not set: email is off (quotations are sent by the salesperson, passwords are reset by an administrator, notifications are in-app only)");
+  }
   need("CRON_SECRET", (env.CRON_SECRET ?? "").length >= 32, "at least 32 characters (scheduled jobs are off without it)");
 
   if (!env.CLIENT_IP_HEADER) {
-    warnings.push("CLIENT_IP_HEADER is not set: sign-in rate limits share one bucket for everyone behind the proxy, and audit IPs come from X-Forwarded-For (docs/deploy.md, step 6)");
+    warnings.push("CLIENT_IP_HEADER is not set: sign-in rate limits share one bucket for everyone behind the proxy, and audit IPs come from X-Forwarded-For (docs/deploy.md)");
   }
   return { errors, warnings };
 }
