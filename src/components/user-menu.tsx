@@ -27,7 +27,7 @@ export function UserMenu({ name, email, roles }: { name: string; email: string; 
         className={buttonVariants({ variant: "ghost", size: "default", className: "h-11 gap-2.5 px-1.5 md:h-11 sm:pr-3" })}
         aria-label={t("profile")}
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground ring-1 ring-primary/15">
+        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-gold-bright">
           {initial}
         </span>
         <span className="hidden min-w-0 text-left leading-tight sm:grid">

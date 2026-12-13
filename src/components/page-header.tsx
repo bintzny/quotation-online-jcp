@@ -15,7 +15,8 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 grid gap-3">
+    // Pages laid out as a grid already add their own gap below the header
+    <div className="mb-8 grid gap-3 [.grid>&]:mb-2">
       {backHref && (
         <Link
           href={backHref}
@@ -25,9 +26,9 @@ export function PageHeader({
           {backLabel}
         </Link>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="rule-double flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pb-4">
         <div className="grid min-w-0 gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+          <h1 className="text-2xl leading-normal font-semibold text-primary sm:text-[1.65rem]">{title}</h1>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

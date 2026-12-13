@@ -492,7 +492,7 @@ function Totals({ totals, vatRateBp }: { totals: PricingResult | null; vatRateBp
       <div className="flex justify-between"><dt>{t("billDiscount")}</dt><dd className="tabular-nums">{money(totals?.billDiscountSatang)}</dd></div>
       <div className="flex justify-between"><dt>{t("afterDiscount")}</dt><dd className="tabular-nums">{money(totals?.afterDiscountSatang)}</dd></div>
       <div className="flex justify-between"><dt>{t("vat", { rate: vatRateBp / 100 })}</dt><dd className="tabular-nums">{money(totals?.vatSatang)}</dd></div>
-      <div className="flex justify-between border-t pt-2 text-base font-semibold"><dt>{t("total")}</dt><dd className="tabular-nums">{money(totals?.totalSatang)}</dd></div>
+      <div className="-mx-3 mt-1 flex items-center justify-between gap-3 border-t-2 border-gold bg-primary px-3 py-2.5 text-base font-semibold text-primary-foreground"><dt>{t("total")}</dt><dd className="tabular-nums">{money(totals?.totalSatang)}</dd></div>
       {totals && <p className="text-right text-xs text-muted-foreground">({bahtText(totals.totalSatang)})</p>}
       {!totals && <p className="text-xs text-muted-foreground">{t("totalsPending")}</p>}
     </dl>

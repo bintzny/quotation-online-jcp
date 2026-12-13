@@ -30,13 +30,13 @@ export function TargetsForm({ year, months, people }: { year: number; months: { 
   };
 
   return (
-    <form ref={formRef} action={action} className="grid gap-3">
+    <form ref={formRef} action={action} className="grid min-w-0 gap-3">
       <input type="hidden" name="year" value={year} />
-      <div className="overflow-x-auto rounded-xl border bg-card shadow-xs">
+      <div className="relative overflow-x-auto rounded-xl border bg-card shadow-xs">
         <table className="w-full min-w-[64rem] text-sm">
           <thead>
-            <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-              <th className="sticky left-0 z-10 bg-muted px-3 py-2 font-medium">{t("salesperson")}</th>
+            <tr className="bg-primary text-left text-[13px] text-primary-foreground">
+              <th className="sticky left-0 z-10 bg-primary px-3 py-3 font-medium">{t("salesperson")}</th>
               {months.map((m) => <th key={m.key} className="px-1 py-2 text-center font-medium">{m.label}</th>)}
               <th className="px-2 py-2"><span className="sr-only">{tc("actions")}</span></th>
             </tr>
@@ -44,7 +44,7 @@ export function TargetsForm({ year, months, people }: { year: number; months: { 
           <tbody>
             {people.map((p) => (
               <tr key={p.id} className="border-b last:border-0">
-                <th scope="row" className="sticky left-0 z-10 max-w-44 bg-background px-3 py-1.5 text-left font-normal">
+                <th scope="row" className="sticky left-0 z-10 max-w-44 bg-card px-3 py-1.5 text-left font-normal">
                   <span className="block truncate">{p.name}</span>
                   {!p.active && <span className="text-xs text-muted-foreground">{t("inactive")}</span>}
                 </th>

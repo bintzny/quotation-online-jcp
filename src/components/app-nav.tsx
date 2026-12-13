@@ -70,7 +70,7 @@ function NavList({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () =
       {groups.map((group, gi) => (
         <div key={group.label ?? gi} className="grid gap-0.5">
           {group.label && (
-            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-sidebar-muted uppercase">{group.label}</p>
+            <p className="px-3 pb-1 text-xs font-medium text-sidebar-muted">{group.label}</p>
           )}
           {group.items.map((item) => {
             const active = item.href === current;
@@ -91,7 +91,7 @@ function NavList({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () =
                 <span
                   aria-hidden
                   className={cn(
-                    "absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-sidebar-primary transition-opacity",
+                    "absolute top-2 bottom-2 -left-3 w-[3px] bg-sidebar-primary transition-opacity",
                     active ? "opacity-100" : "opacity-0",
                   )}
                 />
@@ -118,10 +118,10 @@ function SidebarBody({ groups, brand, onNavigate }: { groups: NavGroup[]; brand:
   const t = useTranslations("nav");
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
-      <Link href="/" onClick={onNavigate} className="flex h-16 shrink-0 items-center px-4 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset">
+      <Link href="/" onClick={onNavigate} className="flex h-16 shrink-0 items-center border-b border-gold-bright/40 px-5 outline-none lg:h-[4.5rem] focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset">
         <BrandLockup appName={brand.appName} tagline={brand.tagline} inverted />
       </Link>
-      <nav aria-label={t("mainNav")} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 [scrollbar-width:thin]">
+      <nav aria-label={t("mainNav")} className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4 [scrollbar-width:thin]">
         <NavList groups={groups} onNavigate={onNavigate} />
       </nav>
     </div>

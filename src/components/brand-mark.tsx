@@ -24,7 +24,7 @@ export function BrandLockup({ appName, tagline, className, inverted }: { appName
       <BrandMark />
       <span className="grid min-w-0 leading-tight">
         <span className={cn("truncate text-[15px] font-semibold", inverted ? "text-white" : "text-foreground")}>{appName}</span>
-        <span className={cn("truncate text-xs tracking-wide uppercase", inverted ? "text-sidebar-muted" : "text-muted-foreground")}>{tagline}</span>
+        <span className={cn("truncate text-xs", inverted ? "text-sidebar-muted" : "text-muted-foreground")}>{tagline}</span>
       </span>
     </span>
   );

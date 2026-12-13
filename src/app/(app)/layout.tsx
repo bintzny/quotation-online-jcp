@@ -70,8 +70,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <div className="min-h-dvh">
       <AppSidebar groups={groups} brand={brand} />
       <div className="flex min-h-dvh flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur supports-backdrop-filter:bg-card/80">
-          <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:px-6 lg:h-16 lg:px-8">
+        <header className="sticky top-0 z-30 border-b bg-card">
+          <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:px-6 lg:h-[4.5rem] lg:px-8">
             <MobileNav groups={groups} brand={brand} />
             <Link href="/" className="flex min-w-0 items-center gap-2 lg:hidden" aria-label={t("common.appName")}>
               <BrandMark className="size-8 rounded-md [&>span]:text-xs" />

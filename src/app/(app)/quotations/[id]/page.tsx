@@ -96,7 +96,7 @@ export default async function QuotationPage({ params, searchParams }: PageProps<
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <StatusBadge status={q.status} />
         <span className="text-muted-foreground">{q.company.code} · {q.company.nameTh}</span>
         {q.showMin && <span className="text-muted-foreground">· {t("quotations.owner")}: {q.owner.name}</span>}
@@ -233,7 +233,7 @@ export default async function QuotationPage({ params, searchParams }: PageProps<
             </TableBody>
           </Table>
         </div>
-        <dl className="ml-auto grid w-full max-w-sm gap-2 text-sm">
+        <dl className="ml-auto grid w-full max-w-sm gap-2 text-sm [&>div]:px-3">
           <div className="flex justify-between"><dt>{t("quotations.subtotal")}</dt><dd className="tabular-nums">{formatSatang(q.subtotalSatang)}</dd></div>
           {q.billDiscountSatang > 0 && (
             <div className="flex justify-between">
@@ -243,7 +243,7 @@ export default async function QuotationPage({ params, searchParams }: PageProps<
           )}
           <div className="flex justify-between"><dt>{t("quotations.afterDiscount")}</dt><dd className="tabular-nums">{formatSatang(q.afterDiscountSatang)}</dd></div>
           <div className="flex justify-between"><dt>{t("quotations.vat", { rate: q.vatRateBp / 100 })}</dt><dd className="tabular-nums">{formatSatang(q.vatSatang)}</dd></div>
-          <div className="flex justify-between border-t pt-2 text-base font-semibold"><dt>{t("quotations.total")}</dt><dd className="tabular-nums">{formatSatang(q.totalSatang)}</dd></div>
+          <div className="mt-1 flex items-center justify-between gap-3 border-t-2 border-gold bg-primary px-3 py-2.5 text-base font-semibold text-primary-foreground"><dt>{t("quotations.total")}</dt><dd className="tabular-nums">{formatSatang(q.totalSatang)}</dd></div>
           <p className="text-right text-xs text-muted-foreground">({bahtText(q.totalSatang)})</p>
         </dl>
       </FormSection>

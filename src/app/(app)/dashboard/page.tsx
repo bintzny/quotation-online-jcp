@@ -82,7 +82,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         }
       />
 
-      <form method="get" className="-mt-2 grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex sm:flex-wrap sm:items-end" aria-label={t("filters")}>
+      <form method="get" className="grid gap-3 rounded-xl border bg-card p-4 shadow-xs sm:flex sm:flex-wrap sm:items-end" aria-label={t("filters")}>
         <label className="grid gap-1 text-xs text-muted-foreground">
           {t("month")}
           <Input type="month" name="month" defaultValue={monthKey(f.month)} className="sm:w-44" required />
@@ -114,7 +114,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       {/* Headline figures */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi icon={<SendIcon />} label={t("proposed")} value={money(tot.proposedSatang)} sub={t("quotationCount", { count: tot.proposedCount })} />
-        <Kpi icon={<TrophyIcon />} tone="success" label={t("won")} value={money(tot.wonSatang)} sub={t("quotationCount", { count: tot.wonCount })} />
+        <Kpi icon={<TrophyIcon />} label={t("won")} value={money(tot.wonSatang)} sub={t("quotationCount", { count: tot.wonCount })} />
         <Kpi
           icon={<PercentIcon />}
           label={t("winRate")}
@@ -123,14 +123,14 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         />
         <Card size="sm">
           <CardContent className="grid gap-1.5">
-            <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">{t("target")}<span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground"><TargetIcon className="size-4" /></span></span>
+            <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">{t("target")}<TargetIcon className="size-[18px] text-gold" /></span>
             {f.companyId ? (
               <span className="text-sm">{t("targetNoCompany")}</span>
             ) : data.target === null ? (
               <span className="text-sm">{t("noTarget")}</span>
             ) : (
               <>
-                <span className="text-2xl font-semibold tabular-nums">{pct(att)}</span>
+                <span className="text-[1.65rem] leading-normal font-semibold text-primary tabular-nums">{pct(att)}</span>
                 <Progress value={att ?? 0} label={t("targetProgress")} />
                 <span className="text-xs text-muted-foreground">{t("targetSub", { won: money(data.target.wonSatang), target: money(data.target.satang) })}</span>
                 {data.target.people < data.target.of && (
@@ -342,15 +342,15 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   );
 }
 
-function Kpi({ label, value, sub, icon, tone }: { label: string; value: string; sub?: string; icon?: React.ReactNode; tone?: "success" }) {
+function Kpi({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon?: React.ReactNode }) {
   return (
     <Card size="sm">
       <CardContent className="grid gap-1">
         <span className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
           {label}
-          {icon && <span className={cn("flex size-8 items-center justify-center rounded-lg [&>svg]:size-4", tone === "success" ? "bg-success-soft text-success" : "bg-muted text-muted-foreground")}>{icon}</span>}
+          {icon && <span className="text-gold [&>svg]:size-[18px]">{icon}</span>}
         </span>
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{value}</span>
+        <span className="text-[1.65rem] leading-normal font-semibold text-primary tabular-nums">{value}</span>
         {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
       </CardContent>
     </Card>
@@ -360,12 +360,12 @@ function Kpi({ label, value, sub, icon, tone }: { label: string; value: string; 
 function ActionTile({ href, icon, label, count, sub }: { href: string; icon: React.ReactNode; label: string; count: number; sub?: string }) {
   return (
     <Link href={href} className="flex items-center gap-3 rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary/30">
-      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-lg", count > 0 ? "bg-warning-soft text-warning" : "bg-muted text-muted-foreground")}>{icon}</span>
+      <span className="shrink-0 text-gold">{icon}</span>
       <span className="grid min-w-0 flex-1">
         <span className="text-sm">{label}</span>
         {sub && <span className="text-xs text-muted-foreground">{sub}</span>}
       </span>
-      <span className={cn("text-2xl font-semibold tabular-nums", count === 0 && "text-muted-foreground")}>{count}</span>
+      <span className={cn("text-[1.65rem] leading-normal font-semibold text-primary tabular-nums", count === 0 && "text-muted-foreground")}>{count}</span>
     </Link>
   );
 }

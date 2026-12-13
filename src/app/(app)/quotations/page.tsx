@@ -93,7 +93,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
             <li key={r.id}>
               <Link href={`/quotations/${r.id}`} className="grid gap-1.5 px-4 py-3 transition-colors active:bg-accent/60">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-medium">{displayNumber(r.number, r.revision)}</span>
+                  <span className="text-sm font-medium text-primary">{displayNumber(r.number, r.revision)}</span>
                   <StatusBadge status={r.status} />
                 </span>
                 <span className="truncate text-sm">{r.customerName}</span>
@@ -128,7 +128,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
                 <TableRow key={r.id} className="relative cursor-pointer">
                   <TableCell>
                     {/* The number link covers the whole row, so a click anywhere opens the quotation */}
-                    <Link href={`/quotations/${r.id}`} className="font-mono text-sm font-medium after:absolute after:inset-0 hover:underline">
+                    <Link href={`/quotations/${r.id}`} className="text-sm font-medium text-primary after:absolute after:inset-0 hover:underline">
                       {displayNumber(r.number, r.revision)}
                     </Link>
                   </TableCell>
@@ -138,7 +138,7 @@ export default async function QuotationsPage({ searchParams }: PageProps<"/quota
                   </TableCell>
                   {showOwner && <TableCell className="hidden md:table-cell">{r.owner.name}</TableCell>}
                   <TableCell className="hidden sm:table-cell">{format.dateTime(r.issueDate, { dateStyle: "medium" })}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatSatang(r.totalSatang)}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">{formatSatang(r.totalSatang)}</TableCell>
                   <TableCell>
                     <div className="flex flex-wrap gap-1">
                       <StatusBadge status={r.status} />

@@ -69,7 +69,7 @@ export function FormSection({
 }) {
   return (
     <fieldset className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 shadow-xs sm:p-5">
-      <legend className="float-left w-full text-base font-semibold">{title}</legend>
+      <legend className="float-left w-full text-base font-semibold text-primary">{title}</legend>
       {children}
     </fieldset>
   );

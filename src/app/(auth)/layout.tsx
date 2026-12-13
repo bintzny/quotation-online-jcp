@@ -17,15 +17,16 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
           <ul className="grid gap-3 text-sm">
             {points.map((p) => (
               <li key={p} className="flex items-start gap-3">
-                <CircleCheckIcon className="mt-0.5 size-5 shrink-0 text-brand-lime" />
+                <CircleCheckIcon className="mt-0.5 size-5 shrink-0 text-gold-bright" />
                 <span>{p}</span>
               </li>
             ))}
           </ul>
         </div>
-        {/* Swoosh echoing the logo */}
+        {/* Gold arcs echoing the swoosh in the logo */}
         <svg aria-hidden viewBox="0 0 600 160" className="pointer-events-none absolute -right-24 -bottom-6 w-[140%] opacity-90" preserveAspectRatio="none">
-          <path d="M0 40 C 180 170, 420 150, 600 10 C 430 110, 200 120, 0 40 Z" fill="var(--brand-lime)" opacity="0.85" />
+          <path d="M0 40 C 180 170, 420 150, 600 10" fill="none" stroke="var(--gold-bright)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <path d="M0 52 C 180 182, 420 162, 600 22" fill="none" stroke="var(--gold)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         </svg>
       </aside>
 

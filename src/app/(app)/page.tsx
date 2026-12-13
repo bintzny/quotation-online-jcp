@@ -73,10 +73,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {passwordChanged && <FlashToast message={t("auth.passwordChanged")} />}
 
       {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-1">
-          <p className="text-sm text-muted-foreground">{today}</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
+      <div className="rule-double mb-1 flex flex-wrap items-end justify-between gap-4 pb-5">
+        <div className="grid gap-0.5">
+          <p className="text-sm font-medium text-gold-text">{today}</p>
+          <h1 className="text-2xl leading-normal font-semibold text-primary sm:text-[1.75rem]">
             {greeting}, {user.name}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -106,17 +106,15 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
       {/* Summary */}
       {work && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid divide-y overflow-hidden rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <SummaryTile
             href="#due"
-            icon={<CalendarClockIcon />}
             label={t("home.summaryDue")}
             value={due.length}
-            tone={overdueCount > 0 ? "danger" : due.length > 0 ? "warning" : "muted"}
             sub={overdueCount > 0 ? t("home.overdueItems", { count: overdueCount }) : undefined}
           />
-          <SummaryTile href="#quiet" icon={<BellOffIcon />} label={t("home.summaryQuiet")} value={work.quiet.length} tone={work.quiet.length > 0 ? "info" : "muted"} />
-          <SummaryTile href="#dormant" icon={<UserXIcon />} label={t("home.summaryDormant")} value={dormant.length} tone={dormant.length > 0 ? "warning" : "muted"} />
+          <SummaryTile href="#quiet" label={t("home.summaryQuiet")} value={work.quiet.length} />
+          <SummaryTile href="#dormant" label={t("home.summaryDormant")} value={dormant.length} />
         </div>
       )}
 
@@ -144,8 +142,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                         meta={
                           <span
                             className={cn(
-                              "rounded-full px-2 py-0.5 text-xs font-medium",
-                              late ? "bg-danger-soft text-danger-soft-foreground" : "bg-warning-soft text-warning-soft-foreground",
+                              "text-xs font-medium",
+                              late ? "text-destructive" : "text-gold-text",
                             )}
                           >
                             {dueLabel(d.date)}
@@ -194,7 +192,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                           c.purchasesSatang > 0 ? t("home.dormantPurchases", { amount: formatSatang(c.purchasesSatang) }) : "",
                           c.openQuotations > 0 ? t("home.dormantOpen", { count: c.openQuotations }) : "",
                         ].filter(Boolean).join(" · ")}
-                        meta={<span className="text-xs font-medium text-warning">{t("home.dormantDays", { days: c.days })}</span>}
+                        meta={<span className="text-xs font-medium text-gold-text">{t("home.dormantDays", { days: c.days })}</span>}
                       />
                     </li>
                   ))}
@@ -230,39 +228,27 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   );
 }
 
-const TONES = {
-  danger: "bg-danger-soft text-destructive",
-  warning: "bg-warning-soft text-warning",
-  info: "bg-info-soft text-info",
-  muted: "bg-muted text-muted-foreground",
-} as const;
-
 function SummaryTile({
   href,
-  icon,
   label,
   value,
-  tone,
   sub,
 }: {
   href: string;
-  icon: React.ReactNode;
   label: string;
   value: number;
-  tone: keyof typeof TONES;
   sub?: string;
 }) {
   return (
     <a
       href={href}
-      className="group flex items-center gap-4 rounded-xl border bg-card p-4 shadow-xs transition-colors hover:border-primary/30 focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
+      className="flex min-w-0 items-center gap-4 px-5 py-4 transition-colors hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset lg:px-6"
     >
-      <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-lg [&>svg]:size-5", TONES[tone])}>{icon}</span>
       <span className="grid min-w-0 flex-1">
-        <span className="truncate text-sm text-muted-foreground">{label}</span>
+        <span className="text-sm font-medium">{label}</span>
         {sub && <span className="truncate text-xs font-medium text-destructive">{sub}</span>}
       </span>
-      <span className={cn("text-3xl font-semibold tabular-nums", value === 0 && "text-muted-foreground/60")}>{value}</span>
+      <span className={cn("text-4xl leading-tight font-semibold text-primary tabular-nums", value === 0 && "text-muted-foreground/60")}>{value}</span>
     </a>
   );
 }
@@ -270,9 +256,9 @@ function SummaryTile({
 function SectionHeader({ icon, title, count }: { icon: React.ReactNode; title: string; count: number }) {
   return (
     <div className="flex items-center gap-2.5 border-b px-4 py-3.5 sm:px-5">
-      <span className="text-primary [&>svg]:size-[18px]">{icon}</span>
-      <h2 className="min-w-0 flex-1 text-[15px] font-semibold">{title}</h2>
-      {count > 0 && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold tabular-nums">{count}</span>}
+      <span className="text-gold [&>svg]:size-[18px]">{icon}</span>
+      <h2 className="min-w-0 flex-1 text-[15px] font-semibold text-primary">{title}</h2>
+      {count > 0 && <span className="text-sm font-semibold text-gold-text tabular-nums">{count}</span>}
     </div>
   );
 }
@@ -280,7 +266,7 @@ function SectionHeader({ icon, title, count }: { icon: React.ReactNode; title: s
 function RowLink({ href, icon, title, sub, meta }: { href: string; icon: React.ReactNode; title: string; sub: string; meta: React.ReactNode }) {
   return (
     <Link href={href} className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/40 focus-visible:bg-accent/40 focus-visible:outline-none sm:px-5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground [&>svg]:size-4">{icon}</span>
+      <span className="flex w-5 shrink-0 justify-center text-muted-foreground [&>svg]:size-[18px]">{icon}</span>
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="truncate text-sm font-medium">{title}</span>
         <span className="truncate text-xs text-muted-foreground">{sub}</span>
