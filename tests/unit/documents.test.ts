@@ -132,11 +132,17 @@ describe("quotation PDF template", () => {
     expect(html).toContain('<tr><td>โทร</td><td><span class="nb">086-466-5306</span>, <span class="nb">083-942-2688</span> &lt;b&gt;</td></tr>');
     expect(renderQuotationHtml(d, "")).not.toContain("<td>โทร</td>");
   });
+  it("prints the salesperson's email in the header, the company's only when the seller has none", () => {
+    const d = doc({ company: { ...doc().company, email: "admin@company.example" } });
+    expect(renderQuotationHtml(d, "")).toContain("อีเมล s@example.com");
+    expect(renderQuotationHtml(d, "")).not.toContain("admin@company.example");
+    expect(renderQuotationHtml({ ...d, seller: { ...d.seller, email: "" } }, "")).toContain("อีเมล admin@company.example");
+  });
   it("prints the company's ISO form code after the signatures, only when set", () => {
     expect(renderQuotationHtml(doc(), "")).not.toContain('class="iso-code"');
     const d = doc();
     const html = renderQuotationHtml({ ...d, company: { ...d.company, isoFormCode: "FM-SM-02 : Rev 00 : 17/02/63" } }, "");
-    expect(html).toMatch(/<\/section>\s*<p class="iso-code">FM-SM-02 : Rev 00 : 17\/02\/63<\/p>/);
+    expect(html).toMatch(/<p class="iso-code">FM-SM-02 : Rev 00 : 17\/02\/63<\/p>\s*<\/section>/); // inside the signature block, so it cannot land alone on a new page
   });
   it("English version uses English words and dates", () => {
     const html = renderQuotationHtml(doc({ lang: "en" }), "");

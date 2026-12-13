@@ -90,15 +90,15 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
 
 let fontCssCache: Promise<string> | null = null;
 
-/** Sarabun (SIL OFL) embedded as data URIs: Thai + Latin, regular and bold. */
+/** Noto Sans Thai (SIL OFL) embedded as data URIs: Thai + Latin, four weights (listed in next.config.ts too). */
 export function fontCss(): Promise<string> {
   fontCssCache ??= (async () => {
-    const dir = path.join(process.cwd(), "node_modules", "@fontsource", "sarabun", "files");
+    const dir = path.join(process.cwd(), "node_modules", "@fontsource", "noto-sans-thai", "files");
     const faces: string[] = [];
-    for (const weight of [400, 700]) {
+    for (const weight of [400, 500, 600, 700]) {
       for (const subset of ["thai", "latin"]) {
-        const data = await readFile(path.join(dir, `sarabun-${subset}-${weight}-normal.woff2`));
-        faces.push(`@font-face { font-family: "Sarabun"; font-style: normal; font-weight: ${weight}; src: url(data:font/woff2;base64,${data.toString("base64")}) format("woff2"); }`);
+        const data = await readFile(path.join(dir, `noto-sans-thai-${subset}-${weight}-normal.woff2`));
+        faces.push(`@font-face { font-family: "Noto Sans Thai"; font-style: normal; font-weight: ${weight}; src: url(data:font/woff2;base64,${data.toString("base64")}) format("woff2"); }`);
       }
     }
     return faces.join("\n");

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { Anuphan } from "next/font/google";
+import { Noto_Sans_Thai } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-// Anuphan is a variable font (100–700), so one file covers every weight we use.
-const anuphan = Anuphan({
+// Noto Sans Thai is a variable font (100–900), so one file covers every weight we use. The PDF
+// embeds the same family (server/pdf/render.ts), so screen and document look alike.
+const notoSansThai = Noto_Sans_Thai({
   variable: "--font-sans",
   subsets: ["thai", "latin"],
   display: "swap",
@@ -20,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${anuphan.variable} h-full antialiased`}>
+    <html lang={locale} className={`${notoSansThai.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <NextIntlClientProvider>
           {children}

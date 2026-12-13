@@ -32,7 +32,7 @@ COPY . .
 RUN npm run build
 
 FROM node:24-bookworm-slim AS runner
-# chromium: prints quotation PDFs (puppeteer-core). fonts-thai-tlwg: fallback only, the PDF embeds Sarabun.
+# chromium: prints quotation PDFs (puppeteer-core). fonts-thai-tlwg: fallback only, the PDF embeds Noto Sans Thai.
 # tini: forwards signals so Chromium children are reaped on shutdown.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends chromium fonts-thai-tlwg ca-certificates openssl tini \

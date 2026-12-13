@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
     "/*": ["./storage/**/*", "./.env*", "./.dev-credentials.txt", "./tests/**/*"],
   },
   outputFileTracingIncludes: {
-    "/*": ["./node_modules/@fontsource/sarabun/files/sarabun-{thai,latin}-{400,700}-normal.woff2"],
+    "/*": ["./node_modules/@fontsource/noto-sans-thai/files/noto-sans-thai-{thai,latin}-{400,500,600,700}-normal.woff2"],
   },
   turbopack: {
     rules: {
