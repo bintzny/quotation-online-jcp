@@ -186,7 +186,8 @@ cd /opt/quotation/deploy/vps && sh update.sh
 ```
 
 - ทำนอกเวลาทำงาน สคริปต์สำรองข้อมูลก่อนทุกครั้ง แล้วดึง `master` → build → migration → เปิดใหม่
-- ย้อนเวอร์ชัน: `git -C /opt/quotation log --oneline -5` หา commit ก่อนหน้า → `git -C /opt/quotation checkout <commit>` → `docker compose build web && docker compose up -d` (migration ไม่ถูกย้อน จึงเขียน migration แบบไม่ลบคอลัมน์ที่เวอร์ชันเก่ายังใช้ ถ้าจำเป็นให้กู้ฐานข้อมูลจาก backup ก่อนอัปเดต) กลับมาใช้เวอร์ชันล่าสุดด้วย `git -C /opt/quotation checkout master`
+- ย้อนเวอร์ชัน: `git -C /opt/quotation log --oneline -5` หา commit ก่อนหน้า → `git -C /opt/quotation checkout <commit>` → `docker compose build web && docker compose up -d` (migration ไม่ถูกย้อน จึงเขียน migration แบบไม่ลบคอลัมน์ที่เวอร์ชันเก่ายังใช้ ถ้าจำเป็นให้กู้ฐานข้อมูลจาก backup ก่อนอัปเดต)
+- **หลังย้อนเวอร์ชัน ก่อนอัปเดตครั้งถัดไป** ต้องกลับมาที่ `master` ก่อน: `git -C /opt/quotation checkout master` แล้วจึงรัน `sh update.sh` ถ้าข้ามขั้นนี้ `update.sh` จะหยุดที่ "fetch code" เพราะ git ไม่ได้อยู่บน branch ใด (ระบบที่เปิดอยู่ไม่กระทบ) และให้รอจน `master` มีตัวแก้ปัญหาแล้ว ไม่เช่นนั้นจะได้เวอร์ชันที่มีปัญหากลับมา
 
 ## 11. ดูแลเครื่องประจำเดือน
 
