@@ -2,7 +2,7 @@
 
 อ้างอิงความต้องการ: [requirements.md](requirements.md)
 
-- สถานะ: **ยืนยัน tech stack แล้ว** (24 พ.ย. 2026) — **M0–M7 เสร็จแล้ว** (M7 เสร็จ 25 พ.ย. 2026) ปรับดีไซน์ทั้งระบบแล้ว (25 พ.ย. 2026, ดู 0.8) และ **M8 ส่วนที่ทำในเครื่องเสร็จแล้ว** (26 พ.ย. 2026, ดู 0.9) รอขึ้น Render จริง
+- สถานะ: **ยืนยัน tech stack แล้ว** (24 พ.ย. 2026) — **M0–M7 เสร็จแล้ว** (M7 เสร็จ 25 พ.ย. 2026) ปรับดีไซน์ทั้งระบบแล้ว (25 พ.ย. 2026, ดู 0.8) และ **M8 ส่วนที่ทำในเครื่องเสร็จแล้ว** (26 พ.ย. 2026, ดู 0.9) **11 ธ.ค. 2026 เปลี่ยนไปใช้ Hostinger VPS** (ดู 0.10) รอขึ้นเครื่องจริง
 - หมายเหตุ: ไม่ใช้โค้ดร่วมกับ IT ASSET JCP
 
 ## 0. การตัดสินใจระหว่างทำ M0
@@ -120,8 +120,8 @@
   - ประวัติอยู่ใน `QuotationEmail`
 - **ผู้ให้บริการอีเมล**:
   - เรียก Resend ผ่าน REST เมื่อมี `RESEND_API_KEY`
-  - เครื่องพัฒนาที่ไม่มี key เขียนอีเมลลง `storage/outbox/`
-  - production ที่ไม่มี key จะไม่ยอมส่ง
+  - เครื่องพัฒนาที่ไม่มี key: ปิดอีเมลเหมือน production เว้นแต่ตั้ง `MAIL_DEV_OUTBOX=1` จะเปิดและเขียนอีเมลลง `storage/outbox/` แทนการส่ง
+  - ไม่มี key = **ปิดอีเมล** (`mailEnabled()` ใน `src/server/mail.ts`): ซ่อนปุ่มส่งอีเมลใบเสนอราคา, หน้าลืมรหัสผ่านให้ติดต่อผู้ดูแล, ไม่ส่งอีเมลอนุมัติ/เตือน/สรุปวันจันทร์ (เหลือแจ้งในระบบ) ตัดสินใจ 11 ธ.ค. 2026 ว่ายังไม่ใช้อีเมล
   - ชื่อผู้ส่งตัดอักขระที่ใช้แทรก header ได้ และหัวเรื่องเป็นบรรทัดเดียว
 - **ไฟล์ส่วนตัว** (`src/server/storage.ts`):
   - เก็บนอก `public/` ใน `STORAGE_DIR` (เครื่องพัฒนาคือ `./storage` ที่ git ไม่เก็บ)
@@ -324,12 +324,12 @@
   - ติดตั้ง Chromium และตั้ง `CHROME_PATH`
   - container รันเป็น root จึงใช้ `--no-sandbox` (หน้าที่พิมพ์ถูกปิด JavaScript และ network อยู่แล้ว) หรือรันเป็น user ปกติแล้วเปิด sandbox
 - **`.dockerignore`**: ต้องไม่ใส่ `.env`, `.dev-credentials.txt`, `storage/` เข้า image เพราะ Next จะคัดลอก `.env` ที่มีอยู่เข้า `.next/standalone`
-- **Resend**: สมัครบัญชี ยืนยัน 2 โดเมน (SPF/DKIM) ตั้ง `RESEND_API_KEY` และ `MAIL_FROM` แล้วทดสอบส่งจากทั้ง 2 บริษัทที่ใช้คนละโดเมน
+- **Resend** (ไม่บังคับ ตอนนี้ปิดอีเมลไว้): สมัครบัญชี ยืนยัน 2 โดเมน (SPF/DKIM) ตั้ง `RESEND_API_KEY` และ `MAIL_FROM` แล้วทดสอบส่งจากทั้ง 2 บริษัทที่ใช้คนละโดเมน
 - **ตรวจ dependency** (`npm audit`): ช่องโหว่ที่เหลืออยู่ใน Prisma CLI, shadcn CLI (ใช้ตอนพัฒนา) และ exceljs (uuid) ให้ตรวจอีกครั้งก่อนขึ้นจริง
 - **Render Cron Jobs**: ตั้ง `CRON_SECRET` (สุ่มอย่างน้อย 32 ตัวอักษร) ทั้งในเว็บและใน cron แล้วเรียกด้วย `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<โดเมน>/api/cron/<ชื่องาน>`
   - `approval-reminders` ทุก 15 นาที
   - `daily` ทุกชั่วโมง (อย่างน้อยวันละครั้งหลังเที่ยงคืนเวลาไทย และ 1 ครั้งหลัง 08:00 วันจันทร์) สำหรับใบหมดอายุ เตือนใบที่ไม่มีการติดตาม กระดิ่งลูกค้าที่หายไป และอีเมลสรุปลูกค้าที่หายไปวันจันทร์
-- **`MAIL_FROM`**: ต้องตั้งเป็นผู้ส่งของอีเมลระบบ (ลืมรหัสผ่าน แจ้งการอนุมัติ) เช่น `"Quotation JCP" <no-reply@โดเมน>` และ `APP_URL` เป็นโดเมนจริง เพราะลิงก์ในอีเมลใช้ค่านี้
+- **`MAIL_FROM`** (เมื่อเปิดอีเมล): ต้องตั้งเป็นผู้ส่งของอีเมลระบบ (ลืมรหัสผ่าน แจ้งการอนุมัติ) เช่น `"Quotation JCP" <no-reply@โดเมน>` และ `APP_URL` เป็นโดเมนจริง เพราะลิงก์ในอีเมลใช้ค่านี้
 - **โลโก้ JCP ต้นฉบับ**: แทนสัญลักษณ์ชั่วคราวใน `components/brand-mark.tsx` ด้วยไฟล์จริง (SVG หรือ PNG พื้นโปร่งใส) และใส่ภาพหน้าจอดีไซน์ใหม่ในคู่มือผู้ใช้
 - **วันหยุดนักขัตฤกษ์**: ถ้าต้องการให้การเตือนไม่นับวันหยุด ให้เพิ่มรายการวันหยุดใน `business-hours.ts` หรือหน้าตั้งค่า
 
@@ -345,7 +345,7 @@
   - `.dockerignore` กัน `.env*`, `.dev-credentials.txt`, `storage/` ไม่ให้เข้า image (Next คัดลอก `.env` เข้า `.next/standalone` ถ้ามีอยู่ตอน build)
   - `deploy/entrypoint.sh` เริ่มเป็น root เพื่อมอบโฟลเดอร์บนดิสก์ (Render mount เป็นของ root) ให้ user `node` แล้วลดสิทธิ์ด้วย `setpriv` และตั้ง `HOME` ใหม่ Chromium ยังใช้ `--no-sandbox` (หน้าที่พิมพ์ปิด JavaScript และ network อยู่แล้ว)
 - **Render Blueprint** (`render.yaml`): เว็บ Docker + ดิสก์ 5 GB ที่ `/var/data`, PostgreSQL 17 ปิดการเชื่อมต่อจากภายนอก, region Singapore, pre-deploy รัน `prisma migrate deploy`, cron 2 งานเป็น Node ธรรมดาที่เรียก `deploy/cron.mjs` (อ่าน secret จาก env ไม่อยู่ในบรรทัดคำสั่ง) ค่า `APP_URL` / `CRON_SECRET` ของ cron อ้างจากเว็บด้วย `fromService` จึงต้อง Blueprint Sync หลังเปลี่ยนค่า
-- **ไม่ยอมเริ่มทำงานเมื่อค่าไม่ครบ** (`src/server/startup-check.ts` ผ่าน `src/instrumentation.ts`): ตรวจ `DATABASE_URL`, secret ยาว ≥ 32, `APP_URL`/`BETTER_AUTH_URL` เป็น https โดเมนเดียวกัน, `STORAGE_DIR` เป็น path เต็ม (บน Render ต้องอยู่ใต้ `/var/data/`), Resend, `MAIL_FROM`, `CRON_SECRET` แล้ว `process.exit(1)` เพราะการ throw ใน `register` ทำให้ Next ยังรับคำขอแต่ตอบ 500 ทุกหน้า ใช้ `ALLOW_INCOMPLETE_ENV=1` ได้เฉพาะทดสอบในเครื่อง
+- **ไม่ยอมเริ่มทำงานเมื่อค่าไม่ครบ** (`src/server/startup-check.ts` ผ่าน `src/instrumentation.ts`): ตรวจ `DATABASE_URL`, secret ยาว ≥ 32, `APP_URL`/`BETTER_AUTH_URL` เป็น https โดเมนเดียวกัน, `STORAGE_DIR` เป็น path เต็ม (บน Render ต้องอยู่ใต้ `/var/data/`), `MAIL_FROM` (เฉพาะเมื่อตั้ง `RESEND_API_KEY`; ไม่มี key = ปิดอีเมลพร้อมคำเตือน), `CRON_SECRET` แล้ว `process.exit(1)` เพราะการ throw ใน `register` ทำให้ Next ยังรับคำขอแต่ตอบ 500 ทุกหน้า ใช้ `ALLOW_INCOMPLETE_ENV=1` ได้เฉพาะทดสอบในเครื่อง
 - **IP ผู้ใช้** (`src/server/domain/client-ip.ts`): เอกสาร Render ไม่ระบุ header ที่เชื่อถือได้ จึงตั้งได้ด้วย `CLIENT_IP_HEADER` (header เดี่ยวที่ proxy เขียนทับ ใช้ทั้ง rate limit ของ Better Auth และ audit log) หรือ `TRUSTED_PROXY_HOPS` (นับ `X-Forwarded-For` จากขวา ใช้กับ audit log เท่านั้น) ค่าเริ่มต้นไม่เชื่อค่าซ้ายสุดที่ผู้ใช้ปลอมได้อีกต่อไป ตรวจบนระบบจริงด้วย `POST /api/ops/ip-check` (ต้องใช้ `CRON_SECRET`) ก่อนตั้ง `CLIENT_IP_HEADER` rate limit การเข้าสู่ระบบนับรวมทุกคน
 - **`/api/health`**: สาธารณะ ตอบเฉพาะ ok/ไม่ ok ของฐานข้อมูล เขตเวลา session และสิทธิ์เขียนดิสก์ (ไม่เขียนไฟล์) Render ใช้เป็น health check เขตเวลาระดับฐานข้อมูลตรวจด้วย `deploy/db-check.mjs` ใน Shell ของเว็บ (Render Postgres ไม่มี Shell)
 - **Security headers** (`next.config.ts`): `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, CSP เฉพาะ `frame-ancestors / base-uri / form-action / object-src` (ไม่จำกัด script เพราะต้องใช้ nonce กับ Next), HSTS 1 ปีใน production (ไม่ใส่ includeSubDomains), ปิด `X-Powered-By` ตรวจแล้วว่า PDF แบบ inline และ server action ยังทำงาน
@@ -355,6 +355,16 @@
 - **ทดสอบ Docker image ในเครื่อง (26 พ.ย. 2026)**: image 2.8 GB มี `schema-engine-debian-openssl-3.0.x`, ไม่มี `.env` หรือ secret ติดมา, `migrate.sh` รัน migration ครบกับ PostgreSQL 17, `db-check.mjs` ได้เขตเวลา UTC, แอปรันเป็น user `node` (uid 1000) และเขียนดิสก์ที่ mount เป็นของ root ได้, health ok, seed แอดมินด้วยคำสั่งในคู่มือได้, Chromium ใน container พิมพ์ PDF ภาษาไทยถูกต้อง, ชุดทดสอบความปลอดภัยแบบไม่ล็อกอินผ่าน (รวม HSTS), ไม่ยอมเริ่มเมื่อขาด Resend หรือ `STORAGE_DIR` อยู่นอก `/var/data/`, ไฟล์อยู่ครบหลังรีสตาร์ท container
 - **หน่วยความจำตอน build**: Turbopack เปิด worker ตามจำนวน CPU บนเครื่องที่ CPU มากแต่หน่วยความจำน้อย (Docker Desktop ค่าเริ่มต้น 2 GB, 20 CPU) build ล่มหรือค้าง จึงจำกัด `TOKIO_WORKER_THREADS` / `RAYON_NUM_THREADS` = 4 และ heap 1.5 GB ในขั้น build และต้องให้ Docker Desktop มีหน่วยความจำอย่างน้อย 8 GB เมื่อ build ในเครื่อง
 - **เรื่องที่ยังเปิดอยู่**: ข้อความ "บัญชีถูกล็อก" ยังบอกว่าอีเมลมีอยู่จริง (ยอมรับได้สำหรับระบบภายใน), โลโก้ JCP ต้นฉบับ, วันหยุดนักขัตฤกษ์, ข้อมูลในเครื่องพัฒนาที่บันทึกก่อนแก้เขตเวลายังคลาดเคลื่อน 7 ชั่วโมง (ไม่กระทบ production ที่เริ่มจากฐานข้อมูลใหม่)
+
+## 0.10 เปลี่ยนที่วางระบบเป็น Hostinger VPS (11 ธ.ค. 2026)
+
+- **ผู้ใช้เลือก**: จดโดเมนใหม่และวางทั้งระบบบน Hostinger VPS KVM 2 (Ubuntu 24.04, ตำแหน่งมาเลเซีย) แทน Render คู่มือ [deploy.md](deploy.md) คู่มือ Render เดิมเก็บไว้ที่ [deploy-render.md](deploy-render.md) พร้อม `render.yaml`
+- **ชุดติดตั้ง** `deploy/vps/`: Docker Compose 5 ส่วน — `caddy` (HTTPS อัตโนมัติจาก Let's Encrypt), `web` (image เดิมจาก `Dockerfile` ไม่ต้องแก้), `db` (PostgreSQL 17 ไม่เปิดพอร์ตออกนอกเครื่อง), `migrate` (รัน `migrate.sh` แล้วจบ `web` เริ่มหลังสำเร็จเท่านั้น), `scheduler` (`scheduler.mjs` บน image `node` ธรรมดา เรียก `/api/cron/*` ภายในเครื่องตามตารางเดิมของ Render)
+- **IP ผู้ใช้**: Caddy เขียนทับ `X-Real-IP` ด้วย IP ที่ต่อเข้ามาจริง จึงตั้ง `CLIENT_IP_HEADER=x-real-ip` ไว้ใน compose ตั้งแต่แรก ไม่ต้องเดา header แบบ Render (ยังตรวจด้วย `/api/ops/ip-check` หนึ่งครั้ง) ถ้าวันหลังใส่ Cloudflare หน้าระบบต้องเปลี่ยนค่านี้
+- **สำรองข้อมูล**: `backup.sh` ทุกคืน (pg_dump + tar ไฟล์ เก็บ 14 วัน) + สำรองรายวันของ Hostinger + สำเนานอก Hostinger สัปดาห์ละครั้ง และ `restore-drill.sh` กู้ลงฐานข้อมูลชั่วคราวเทียบจำนวนแถวเดือนละครั้ง
+- **ความปลอดภัยของเครื่อง**: `setup-server.sh` ติดตั้ง unattended-upgrades, fail2ban, ufw (22/80/443), swap 4 GB สำหรับ build การตั้ง SSH ให้ทำเองเพราะพลาดแล้วเข้าเครื่องไม่ได้
+- **`.dockerignore`** เพิ่ม `**/.env*` และ `deploy/vps` เพราะ `.env` ของเครื่องอยู่ในโฟลเดอร์ `deploy/vps` ซึ่งอยู่ใน build context
+- **ข้อแลกเปลี่ยน**: ถูกกว่า Render แต่ต้องมีคนดูแลเครื่อง (ตารางตรวจประจำเดือนใน deploy.md ข้อ 11) และทุกอย่างอยู่บนเครื่องเดียว
 
 ## 1. Tech stack
 
@@ -372,9 +382,9 @@
 | อีเมล | **Resend** | ยืนยันได้หลายโดเมน (อีเมลผู้ส่ง 2 โดเมน) |
 | เก็บไฟล์ | **Cloudflare R2** (S3 API) | PO, PDF ทุก revision, โลโก้ และลายเซ็น |
 | Excel | **exceljs** | แม่แบบนำเข้า + export รายงาน |
-| งานตามเวลา | **Render Cron Job** → API ภายใน (ป้องกันด้วย `CRON_SECRET`) | หมดอายุ, เตือนอนุมัติค้าง, ลูกค้าหายไป, อีเมลวันจันทร์ |
+| งานตามเวลา | **container `scheduler`** (เดิม Render Cron Job) → API ภายใน (ป้องกันด้วย `CRON_SECRET`) | หมดอายุ, เตือนอนุมัติค้าง, ลูกค้าหายไป, อีเมลวันจันทร์ |
 | ทดสอบ | **Vitest** (กฎราคา / สิทธิ์ / เลขที่) + **Playwright** (ไล่หน้าจอจริง) | |
-| ที่วางระบบ | **Docker บน Render (สิงคโปร์)** + Render PostgreSQL | ไม่ติดข้อจำกัด serverless เรื่อง Chromium และงานตามเวลา |
+| ที่วางระบบ | **Docker Compose บน Hostinger VPS** (เปลี่ยนจาก Render 11 ธ.ค. 2026) + PostgreSQL ใน container + Caddy | ไม่ติดข้อจำกัด serverless เรื่อง Chromium และงานตามเวลา |
 
 ## 2. โครงสร้างโปรเจกต์
 
@@ -459,13 +469,13 @@ quotation-online-jcp-v1/
 | M5 | การติดตามผล (ระดับใบ/ลูกค้า), Won/Lost, หมดอายุอัตโนมัติ | รายการ "ต้องติดตามวันนี้" ถูกต้อง |
 | M6 | ลูกค้าไม่เคลื่อนไหว + นำเข้าวันขายล่าสุด + การโอน + คำขอรับดูแล | เตือนครบ 3 ทาง โอนแล้วยอดตัดตามวันที่โอน |
 | M7 | แดชบอร์ด, เป้ายอดขาย, รายงาน + export Excel, audit log | ตัวเลขตรงกับข้อมูลทดสอบ |
-| M8 | Deploy บน Render, โดเมน, Cron Jobs, สำรองข้อมูล, ทดสอบความปลอดภัย, นำร่อง 1 บริษัท | ใช้งานจริงกับบริษัทนำร่อง |
+| M8 | Deploy บน Hostinger VPS, โดเมน, Cron Jobs, สำรองข้อมูล, ทดสอบความปลอดภัย, นำร่อง 1 บริษัท | ใช้งานจริงกับบริษัทนำร่อง |
 
 แต่ละ milestone ทดสอบจริงก่อนไปขั้นถัดไป (ทดสอบเฉพาะจุดทุก milestone และทดสอบความปลอดภัยก่อน M8)
 
 ## 6. ต้องสมัคร / เตรียม
 
-- [ ] บัญชี Render (แอป + PostgreSQL + Cron Job) — ใช้ตอน M8, ระหว่างพัฒนาใช้ PostgreSQL ในเครื่อง
-- [ ] บัญชี Resend + ยืนยัน 2 โดเมนอีเมล (SPF/DKIM) — ใช้ตอน M3
+- [ ] Hostinger VPS KVM 2 (Ubuntu 24.04) + โดเมนใหม่ — ใช้ตอน M8 (เดิมวางแผนใช้ Render)
+- [ ] (ไม่บังคับ ปิดอีเมลไว้) บัญชี Resend + ยืนยัน 2 โดเมนอีเมล (SPF/DKIM)
 - [ ] บัญชี Cloudflare R2 — ใช้ตอน M3 (ระหว่างพัฒนาเก็บไฟล์ในเครื่องได้)
 - [ ] โดเมนสำหรับวางระบบ — ใช้ตอน M8

@@ -19,3 +19,6 @@ README.md
 Dockerfile
 .dockerignore
 render.yaml
+# VPS kit: its .env holds the server's secrets and is never part of the image.
+**/.env*
+deploy/vps

@@ -1,0 +1,13 @@
+# HTTPS in front of the app. Caddy gets the certificate for APP_DOMAIN (DNS must already point here).
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:10000 {
+		# Overwrites anything the visitor sent: the app trusts only this header (CLIENT_IP_HEADER).
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+# Visiting the server by its bare IP gets nothing.
+:80 {
+	respond 404
+}

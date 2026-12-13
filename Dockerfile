@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Production image for Render (docs/deploy.md). Three stages:
+# Production image (docs/deploy.md: Hostinger VPS with deploy/vps/compose.yaml; docs/deploy-render.md: Render). Three stages:
 #   deps   – npm ci (also runs `prisma generate`)
 #   build  – next build (output: standalone)
 #   runner – Node + Chromium for PDFs; the app in /app, migration/seed/check tools in /opt/tools

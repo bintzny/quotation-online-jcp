@@ -1,0 +1,111 @@
+# Quotation JCP on one VPS (Hostinger KVM 2, Ubuntu 24.04): docs/deploy.md.
+# Run every command from this folder:  cd /opt/quotation/deploy/vps
+#   first time / after an update:  sh update.sh
+#   status:                         docker compose ps      logs: docker compose logs -f web
+# Values come from ./.env (copy env.template); nothing secret is written in this file.
+name: quotation
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }   # keep container logs from filling the disk
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://quotation:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/quotation
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+  CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+  APP_URL: https://${APP_DOMAIN:?set APP_DOMAIN in .env}
+  BETTER_AUTH_URL: https://${APP_DOMAIN}
+  STORAGE_DIR: /var/data/storage
+  # Caddy (below) replaces X-Real-IP with the address that connected to it, so this header always
+  # holds the user's real IP. Change it only if another proxy (e.g. Cloudflare) is put in front.
+  CLIENT_IP_HEADER: x-real-ip
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  MAIL_FROM: ${MAIL_FROM:-}
+  SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: quotation
+      POSTGRES_USER: quotation
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quotation -d quotation"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+    # no "ports": the database is reachable only from the containers below, never from the internet
+
+  # Applies pending database migrations, then exits. The web service starts only after it succeeds.
+  migrate:
+    image: quotation-web:latest
+    pull_policy: never
+    command: ["/usr/local/bin/migrate.sh"]
+    environment: *app-env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    logging: *logging
+
+  web:
+    image: quotation-web:latest
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment: *app-env
+    volumes:
+      - files:/var/data          # logos, signatures, sent PDFs, PO files
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:10000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    logging: *logging
+
+  # HTTPS: gets and renews the Let's Encrypt certificate for APP_DOMAIN by itself.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data         # certificates: keep this volume
+      - caddy_config:/config
+    depends_on: [web]
+    logging: *logging
+
+  # Calls the scheduled jobs inside the server network (replaces Render Cron Jobs).
+  scheduler:
+    image: node:24-bookworm-slim
+    restart: unless-stopped
+    user: node
+    command: ["node", "/opt/scheduler.mjs"]
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+      TARGET_URL: http://web:10000
+    volumes:
+      - ./scheduler.mjs:/opt/scheduler.mjs:ro
+    depends_on: [web]
+    logging: *logging
+
+volumes:
+  pgdata:
+  files:
+  caddy_data:
+  caddy_config:

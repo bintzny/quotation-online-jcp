@@ -1,4 +1,4 @@
-// Run in the Shell of quotation-web (docs/deploy.md): checks a database without psql.
+// Run inside the web container (docs/deploy.md: docker compose exec web sh; Render: its Shell): checks a database without psql.
 //   cd /opt/tools && node db-check.mjs                 → the live database (DATABASE_URL)
 //   cd /opt/tools && node db-check.mjs "<other URL>"   → e.g. a database restored for a drill
 // Prints the database's default time zone (must be UTC) and row counts of the main tables.

@@ -1,4 +1,4 @@
-# Render Blueprint (docs/deploy.md). Creates the database, the web service and two cron jobs.
+# Render Blueprint (docs/deploy-render.md). Creates the database, the web service and two cron jobs.
 # Render shows every resource and its price before anything is created; check the plans there.
 # Values marked "sync: false" are asked for once, when the Blueprint is first applied.
 
@@ -41,13 +41,13 @@ services:
         sync: false
       - key: BETTER_AUTH_URL      # same as APP_URL
         sync: false
-      - key: RESEND_API_KEY
+      - key: RESEND_API_KEY       # leave empty to run with email switched off (docs/deploy-render.md step 4)
         sync: false
       - key: MAIL_FROM            # e.g. "Quotation JCP" <no-reply@example.co.th>
         sync: false
-      - key: SEED_ADMIN_EMAIL     # first administrator, created once with the seed (docs/deploy.md)
+      - key: SEED_ADMIN_EMAIL     # first administrator, created once with the seed (docs/deploy-render.md)
         sync: false
-      # CLIENT_IP_HEADER is added by hand after the check in docs/deploy.md ("ตรวจ IP ผู้ใช้").
+      # CLIENT_IP_HEADER is added by hand after the check in docs/deploy-render.md ("ตรวจ IP ผู้ใช้").
 
   # The cron jobs only call the web service; they need no database or disk.
   - type: cron
