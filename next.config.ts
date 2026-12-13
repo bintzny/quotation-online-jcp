@@ -14,6 +14,11 @@ const nextConfig: NextConfig = {
     .map((s) => s.trim())
     .filter(Boolean),
   experimental: {
+    // Dev only: start every `next dev` without the previous run's Turbopack cache. After a restart
+    // the stored cache served outdated chunks; Turbopack then answered each HMR subscription with
+    // "restart", so the browser reloaded the page several times a second (seen on Next 16.4.6).
+    // The cost is a slower first compile per page after a restart. Builds are not affected.
+    turbopackFileSystemCacheForDev: false,
     // Excel imports and PO files (≤ 10 MB) are uploaded through server actions; the proxy
     // buffers request bodies up to its own limit, so both leave room for the form overhead.
     serverActions: { bodySizeLimit: "12mb" },
