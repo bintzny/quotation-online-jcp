@@ -556,6 +556,9 @@
       "customLine": "Free-typed item: needs approval",
       "noMinPrice": "This product has no minimum price yet: needs approval"
     },
+    "duplicateLine": "Same item as line {lines}",
+    "duplicateAdded": "{name} is already on line {lines}. Please check that you want to quote it again.",
+    "duplicateBanner": "This quotation has repeated items. Please check before saving. If they are separate on purpose, you can save as usual.",
     "addProduct": "Add product",
     "addCustomLine": "Add free-typed item",
     "productSearch": "Search product code or name",

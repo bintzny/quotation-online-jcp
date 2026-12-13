@@ -3,7 +3,8 @@
 import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { AlertTriangleIcon, Building2Icon, CheckCircle2Icon, ChevronDownIcon, PackageIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { toast } from "sonner";
+import { AlertTriangleIcon, Building2Icon, CheckCircle2Icon, ChevronDownIcon, CopyIcon, PackageIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react";
 import {
   previewPricingAction, saveQuotationAction, searchCustomersForQuoteAction, searchProductsForQuoteAction,
   type QuotationFormState,
@@ -11,6 +12,7 @@ import {
 import { parsePercent, parseQuantity, priceQuotation, MAX_TOTAL_SATANG, type ApprovalReason, type Discount, type DiscountType, type PricingResult } from "@/server/domain/pricing";
 import { formatSatang, parseBahtToSatang, satangToInput } from "@/server/domain/money";
 import { bahtText } from "@/server/domain/baht-text";
+import { findDuplicateLines } from "@/server/domain/duplicate-lines";
 import { Field, FormSection, NativeSelect } from "@/components/form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -156,6 +158,7 @@ export function QuotationEditor({
 
   const company = companies.find((c) => c.id === companyId) ?? companies[0];
   const { lineAmounts, totals } = useMemo(() => computeTotals(items, billDiscount, company?.vatRateBp ?? 0), [items, billDiscount, company]);
+  const duplicates = useMemo(() => findDuplicateLines(items), [items]);
   const snapshot = { companyId, customer, contactId, validityDays, creditDays, note, terms, billDiscount, pdfLanguage, items };
   const payloadJson = JSON.stringify(payloadOf(snapshot, version));
 
@@ -201,6 +204,9 @@ export function QuotationEditor({
     setDirty(true);
   };
   const addProduct = (p: ProductHit) => {
+    // Still added (the same item may be quoted twice on purpose), but the salesperson is told at once.
+    const same = findDuplicateLines([...items, { productId: p.id, name: p.name, unit: p.unit }])[items.length];
+    if (same.length > 0) toast.warning(t("duplicateAdded", { name: p.name, lines: same.join(", ") }), { id: "duplicate-line", duration: 6000 });
     setItems((prev) => [...prev, {
       key: newKey(), productId: p.id, code: p.code, name: p.name, unit: p.unit, isService: p.isService, packSize: "",
       quantity: "1", unitPrice: satangToInput(p.listPriceSatang), listPriceSatang: p.listPriceSatang, units: p.units, discount: { type: "NONE", value: "" },
@@ -242,6 +248,7 @@ export function QuotationEditor({
     if (!errs) return null;
     return Object.entries(errs).map(([f, k]) => `${t(`lineFields.${f}`)}: ${tv.has(k) ? tv(k) : tv("invalid")}`).join(" · ");
   };
+  const anyDuplicate = duplicates.some((d) => d.length > 0);
   const anyApproval = items.some((l) => approval[l.key] && !covered[l.key]);
   const allApproved = !anyApproval && items.some((l) => approval[l.key]);
 
@@ -336,7 +343,7 @@ export function QuotationEditor({
             const approvedLine = !!approval[l.key] && !!covered[l.key];
             const err = lineError(i);
             return (
-              <li key={l.key} className={cn("grid gap-3 rounded-lg border p-3", reason && "border-warning/30 bg-warning-soft", err && "border-destructive")}>
+              <li key={l.key} className={cn("grid gap-3 rounded-lg border p-3", duplicates[i].length > 0 && "border-warning/60", reason && "border-warning/30 bg-warning-soft", err && "border-destructive")}>
                 <div className="flex items-start gap-2">
                   <span className="mt-2 w-6 shrink-0 text-sm text-muted-foreground">{i + 1}.</span>
                   {l.productId ? (
@@ -392,6 +399,12 @@ export function QuotationEditor({
                     </span>
                   </div>
                 </div>
+                {duplicates[i].length > 0 && (
+                  <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground lg:pl-8">
+                    <CopyIcon className="size-4 shrink-0" aria-hidden />
+                    {t("duplicateLine", { lines: duplicates[i].join(", ") })}
+                  </p>
+                )}
                 {approvedLine && (
                   <p className="flex items-center gap-1.5 text-sm text-success lg:pl-8">
                     <CheckCircle2Icon className="size-4 shrink-0" />
@@ -433,6 +446,12 @@ export function QuotationEditor({
         </div>
       </FormSection>
 
+      {anyDuplicate && (
+        <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-warning-soft-foreground" role="status">
+          <CopyIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t("duplicateBanner")}
+        </p>
+      )}
       {allApproved && (
         <p className="flex items-start gap-2 rounded-lg border border-success/30 bg-success-soft p-3 text-sm text-success-soft-foreground" role="status">
           <CheckCircle2Icon className="mt-0.5 size-4 shrink-0" />
