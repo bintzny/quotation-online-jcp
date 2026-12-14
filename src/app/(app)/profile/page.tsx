@@ -1,20 +1,26 @@
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/server/session";
 import { requires2FA } from "@/server/domain/roles";
 import { prisma } from "@/server/db";
+import { lineEnabled } from "@/server/line";
 import { removeSignatureAction, uploadSignatureAction } from "@/server/actions/files";
 import { ImageUpload } from "@/components/image-upload";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LineLink } from "./line-link";
 
 export default async function ProfilePage() {
   const user = await requireUser();
   const t = await getTranslations();
   const mandatory = requires2FA(user.roles.join(","));
   const signatureKey = (await prisma.user.findUnique({ where: { id: user.id }, select: { signatureKey: true } }))?.signatureKey ?? null;
+  // approval notifications go to executives (requests) and salespeople (results)
+  const receivesLine = lineEnabled() && user.roles.some((r) => r === "sales" || r === "executive");
+  const lineLink = lineEnabled() ? await prisma.lineLink.findUnique({ where: { userId: user.id }, select: { linkedAt: true, blockedAt: true } }) : null;
+  const format = await getFormatter();
 
   return (
     <div className="grid max-w-2xl gap-6">
@@ -41,6 +47,16 @@ export default async function ProfilePage() {
               upload={uploadSignatureAction}
               remove={removeSignatureAction}
             />
+          </CardContent>
+        </Card>
+      )}
+      {(receivesLine || lineLink) && (
+        <Card id="line">
+          <CardHeader>
+            <CardTitle className="text-base">{t("line.title")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <LineLink status={lineLink ? { linkedOn: format.dateTime(lineLink.linkedAt, { dateStyle: "medium" }), blocked: !!lineLink.blockedAt } : null} />
           </CardContent>
         </Card>
       )}

@@ -43,6 +43,10 @@ services:
         sync: false
       - key: RESEND_API_KEY       # leave empty to run with email switched off (docs/deploy-render.md step 4)
         sync: false
+      - key: LINE_CHANNEL_SECRET  # optional LINE notifications, both or neither (docs/deploy.md step 13)
+        sync: false
+      - key: LINE_CHANNEL_ACCESS_TOKEN
+        sync: false
       - key: MAIL_FROM            # e.g. "Quotation JCP" <no-reply@example.co.th>
         sync: false
       - key: SEED_ADMIN_EMAIL     # first administrator, created once with the seed (docs/deploy-render.md)

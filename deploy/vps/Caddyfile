@@ -1,6 +1,10 @@
 # HTTPS in front of the app. Caddy gets the certificate for APP_DOMAIN (DNS must already point here).
 {$APP_DOMAIN} {
 	encode zstd gzip
+	# Public address for LINE: its requests are a few KB.
+	request_body /api/line/webhook {
+		max_size 1MB
+	}
 	reverse_proxy web:10000 {
 		# Overwrites anything the visitor sent: the app trusts only this header (CLIENT_IP_HEADER).
 		header_up X-Real-IP {remote_host}

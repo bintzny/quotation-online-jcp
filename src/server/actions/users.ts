@@ -8,6 +8,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { auth } from "@/server/auth";
 import { prisma } from "@/server/db";
 import { writeAudit } from "@/server/audit";
+import { removeLineLink } from "@/server/services/line";
 import { requireRole } from "@/server/session";
 import { serializeRoles } from "@/server/domain/roles";
 import { createUserSchema, resetUserPasswordSchema, updateUserSchema } from "@/lib/schemas";
@@ -187,6 +188,8 @@ export async function setUserActiveAction(userId: string, active: boolean): Prom
     } else {
       // banUser also revokes every session of the user immediately.
       await auth.api.banUser({ body: { userId, banReason: "deactivated" }, headers: h });
+      // free the person's LINE, so it can be linked to another account (this one can no longer sign in to do it)
+      await prisma.$transaction((tx) => removeLineLink(userId, tx));
     }
   } catch (e) {
     if (e instanceof APIError) return { error: "common.genericError" };

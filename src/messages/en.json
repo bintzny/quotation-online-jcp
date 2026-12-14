@@ -734,7 +734,7 @@
     "confirmReject": "Reject",
     "confirmCounter": "Approve with new prices",
     "request": "Request approval",
-    "requestHint": "Executives are notified by email and in the app. The quotation cannot be edited while waiting.",
+    "requestHint": "Executives are notified right away. The quotation cannot be edited while waiting.",
     "requestButton": "Send request",
     "withdraw": "Withdraw request",
     "withdrawConfirm": "The quotation goes back to draft for editing and needs a new request before it can be sent.",
@@ -1268,11 +1268,50 @@
         "reset_password": "Password reset by admin",
         "change_password": "Password changed",
         "signature_upload": "Signature uploaded",
-        "signature_remove": "Signature removed"
+        "signature_remove": "Signature removed",
+        "line_link": "LINE connected",
+        "line_unlink": "LINE disconnected"
       }
     },
     "reasons": {
       "ownerLeft": "Moved from a deactivated user"
+    }
+  },
+  "line": {
+    "title": "LINE notifications",
+    "hint": "Receive price-approval notifications in LINE. Executives get new requests and reminders; salespeople get the decision. Approval itself is still done in this system.",
+    "connect": "Connect LINE",
+    "newCode": "Get a new code",
+    "step1": "1. Add this LINE account as a friend",
+    "step1Qr": "QR code to add the account as a friend",
+    "step1Button": "Add friend in LINE",
+    "step2": "2. Send the code in the chat",
+    "step2Hint": "The chat opens with the code filled in. Please press Send.",
+    "step2Qr": "QR code that opens the chat with the code",
+    "step2Button": "Open the chat to send the code",
+    "codeLabel": "Connection code",
+    "codeHint": "Works once, within 10 minutes. If the QR code or button does not work, type this code in the chat. Do not share it.",
+    "waiting": "Waiting for the code from LINE. This page updates by itself once connected.",
+    "expired": "The code has expired. Please get a new one.",
+    "linked": "Connected",
+    "linkedOn": "Connected on {date}",
+    "notLinked": "Not connected",
+    "blocked": "Blocked",
+    "blockedHint": "The company's LINE account is blocked, so messages do not arrive. Please unblock it in LINE.",
+    "unlink": "Disconnect",
+    "unlinkConfirm": "You will no longer receive notifications in LINE. Notifications in this system keep working.",
+    "unlinked": "LINE disconnected.",
+    "adminUnlinkConfirm": "Disconnect the LINE account of {name}? The user receives no LINE notifications until it is connected again.",
+    "adminHint": "Price-approval requests go to executives and decisions go to salespeople who have connected LINE. Each person connects on their own profile page.",
+    "account": "LINE account",
+    "quota": "Messages this month",
+    "quotaUsed": "{used} used",
+    "quotaUsedOf": "{used} of {limit} used",
+    "statusFailed": "LINE could not be reached. Check LINE_CHANNEL_ACCESS_TOKEN on the server or try again later.",
+    "webhookUrl": "Webhook URL (for the LINE Developers Console)",
+    "receivers": "Recipients",
+    "errors": {
+      "unavailable": "LINE cannot be reached right now. Please try again later."
     }
   }
 }

@@ -39,6 +39,12 @@ export function checkProductionEnv(env: Env): { errors: string[]; warnings: stri
   } else {
     warnings.push("RESEND_API_KEY is not set: email is off (quotations are sent by the salesperson, passwords are reset by an administrator, notifications are in-app only)");
   }
+  // LINE notifications are optional too. Half a configuration must not keep the whole system down:
+  // the feature stays off (lineEnabled) and the log says why.
+  if (!!env.LINE_CHANNEL_SECRET !== !!env.LINE_CHANNEL_ACCESS_TOKEN) {
+    warnings.push(`${env.LINE_CHANNEL_SECRET ? "LINE_CHANNEL_ACCESS_TOKEN" : "LINE_CHANNEL_SECRET"} is not set: LINE notifications are off (both values are needed)`);
+  }
+  if (env.LINE_API_BASE) warnings.push("LINE_API_BASE is set: LINE messages go to that address instead of LINE (testing only)");
   need("CRON_SECRET", (env.CRON_SECRET ?? "").length >= 32, "at least 32 characters (scheduled jobs are off without it)");
 
   if (!env.CLIENT_IP_HEADER) {

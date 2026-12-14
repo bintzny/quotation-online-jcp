@@ -52,6 +52,8 @@ model User {
   twoFactors       TwoFactor[]
   auditLogs        AuditLog[]
   salesTargets     SalesTarget[]
+  lineLink         LineLink?
+  lineLinkCode     LineLinkCode?
 
   @@map("user")
 }
@@ -767,4 +769,25 @@ model SalesTarget {
   @@unique([userId, month])
   @@index([month])
   @@map("sales_target")
+}
+
+/// The LINE account that receives a user's approval notifications.
+model LineLink {
+  userId     String    @id
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lineUserId String    @unique // one LINE account belongs to one user
+  linkedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  blockedAt  DateTime? @db.Timestamptz(3) // the user blocked the LINE account; cleared when unblocked
+
+  @@map("line_link")
+}
+
+/// One-time code a user sends in the LINE chat to prove which LINE account is theirs (10 minutes).
+model LineLinkCode {
+  userId    String   @id // a new code replaces the previous one
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@map("line_link_code")
 }

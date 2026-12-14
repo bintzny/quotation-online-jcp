@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
@@ -13,6 +14,7 @@ import { priceQuotation, type DiscountType } from "@/server/domain/pricing";
 import { parseBahtToSatang } from "@/server/domain/money";
 import { displayNumber } from "@/server/domain/numbering";
 import { linesFromItems, withdrawPending } from "@/server/services/approvals";
+import { sendApprovalLine } from "@/server/services/line";
 import { approvalLink, executives, notify, quotationLink, sendApprovalEmails } from "@/server/notifications";
 import type { FormState } from "./form-state";
 
@@ -75,10 +77,13 @@ export async function submitApprovalAction(quotationId: string, version: number,
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { error: "approvals.errors.alreadyPending" };
     throw e;
   }
-  await sendApprovalEmails("requested", approvers.filter((a) => a.id !== user.id).map((a) => a.email), {
+  const others = approvers.filter((a) => a.id !== user.id);
+  const message = {
     number: displayNumber(q.number, q.revision), customer: q.customerName, totalSatang: Number(q.totalSatang),
     requester: user.name, reason: reason.data, link: approvalLink(approvalId),
-  });
+  };
+  after(() => sendApprovalLine("requested", others.map((a) => a.id), message)); // the salesperson does not wait for LINE
+  await sendApprovalEmails("requested", others.map((a) => a.email), message);
   revalidate(q.id, approvalId);
   return { ok: true, message: "approvals.submitted" };
 }
@@ -230,9 +235,10 @@ export async function decideApprovalAction(approvalId: string, _prev: DecisionSt
     throw e;
   }
   if (q.ownerId !== user.id) {
-    await sendApprovalEmails(decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "countered", [q.owner.email], {
-      number: displayNumber(q.number, q.revision), customer: q.customerName, totalSatang: total, note: note || null, link: quotationLink(q.id),
-    });
+    const kind = decision === "approve" ? "approved" : decision === "reject" ? "rejected" : "countered";
+    const message = { number: displayNumber(q.number, q.revision), customer: q.customerName, totalSatang: total, note: note || null, link: quotationLink(q.id) };
+    after(() => sendApprovalLine(kind, [q.ownerId], message));
+    await sendApprovalEmails(kind, [q.owner.email], message);
   }
   revalidate(q.id, req.id);
   return { ok: true, message: `approvals.decided.${decision}` };

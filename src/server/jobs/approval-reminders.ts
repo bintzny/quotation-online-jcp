@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/server/db";
 import { reminderDue } from "@/server/domain/business-hours";
 import { displayNumber } from "@/server/domain/numbering";
+import { sendApprovalLine } from "@/server/services/line";
 import { approvalLink, executives, notify, sendApprovalEmails } from "@/server/notifications";
 
 /**
@@ -20,7 +21,7 @@ export async function runApprovalReminders(now = new Date()) {
   const due = pending.filter((r) => reminderDue(r.createdAt, r.remindedAt, now));
   if (due.length === 0) return { checked: pending.length, reminded: 0 };
   const approvers = await executives();
-  let reminded = 0;
+  const messages: { to: typeof approvers; message: Parameters<typeof sendApprovalEmails>[2] }[] = [];
   for (const r of due) {
     const claimed = await prisma.$transaction(async (tx) => {
       const c = await tx.approvalRequest.updateMany({
@@ -33,11 +34,16 @@ export async function runApprovalReminders(now = new Date()) {
       return true;
     });
     if (!claimed) continue;
-    reminded++;
-    await sendApprovalEmails("reminder", approvers.filter((a) => a.id !== r.requestedById).map((a) => a.email), {
-      number: displayNumber(r.quotation.number, r.revision), customer: r.quotation.customerName, totalSatang: Number(r.quotation.totalSatang),
-      requester: r.quotation.owner.name, reason: r.reason, link: approvalLink(r.id),
+    messages.push({
+      to: approvers.filter((a) => a.id !== r.requestedById),
+      message: {
+        number: displayNumber(r.quotation.number, r.revision), customer: r.quotation.customerName, totalSatang: Number(r.quotation.totalSatang),
+        requester: r.quotation.owner.name, reason: r.reason, link: approvalLink(r.id),
+      },
     });
   }
-  return { checked: pending.length, reminded };
+  // every bell is stored by now; LINE gets all messages at once, so an outage costs one timeout, not one per request
+  await Promise.all(messages.map((m) => sendApprovalLine("reminder", m.to.map((a) => a.id), m.message)));
+  for (const m of messages) await sendApprovalEmails("reminder", m.to.map((a) => a.email), m.message);
+  return { checked: pending.length, reminded: messages.length };
 }
