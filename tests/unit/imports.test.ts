@@ -56,6 +56,36 @@ describe("parseCustomerRow", () => {
   });
 });
 
+describe("customer address columns", () => {
+  const address = (raw: Record<string, unknown>) => {
+    const r = parseCustomerRow({ ...goodCustomer, ...raw }, 2);
+    return r.ok ? r.row.address : r.errors;
+  };
+  const area = { subdistrict: "ต.บ้านสวน  อ.เมือง", province: "ชลบุรี", postalCode: "20000" };
+  it("joins subdistrict/district, province and postal code onto the address", () => {
+    expect(address({ address: "99 หมู่ 1", ...area })).toBe("99 หมู่ 1 ต.บ้านสวน อ.เมือง ชลบุรี 20000");
+    expect(address({ address: "99 หมู่ 1", province: "ชลบุรี" })).toBe("99 หมู่ 1 ชลบุรี");
+  });
+  it("keeps the address as it is when the columns are empty or missing (older template)", () => {
+    expect(address({ address: "99 ชลบุรี 20000" })).toBe("99 ชลบุรี 20000");
+    expect(address({ address: "99", subdistrict: "", province: null, postalCode: " " })).toBe("99");
+  });
+  it("does not repeat what the address already ends with", () => {
+    expect(address({ address: "99 ต.บ้านสวน อ.เมือง ชลบุรี 20000", ...area })).toBe("99 ต.บ้านสวน อ.เมือง ชลบุรี 20000");
+    expect(address({ address: "99 ต.บ้านสวน อ.เมือง ชลบุรี", ...area })).toBe("99 ต.บ้านสวน อ.เมือง ชลบุรี 20000");
+  });
+  it("still adds a province that is also a street name", () => {
+    expect(address({ address: "99 ถ.เพชรบุรี ซ.5", province: "เพชรบุรี", postalCode: "76000" })).toBe("99 ถ.เพชรบุรี ซ.5 เพชรบุรี 76000");
+    expect(address({ address: "99 ถ.เพชรบุรี", province: "เพชรบุรี", postalCode: "76000" })).toBe("99 ถ.เพชรบุรี เพชรบุรี 76000");
+  });
+  it("rejects a postal code that is not 5 digits", () => {
+    expect(address({ postalCode: "2000" })).toEqual([{ field: "postalCode", code: "postalCode" }]);
+  });
+  it("still needs the address itself", () => {
+    expect(address({ address: "", ...area })).toEqual([{ field: "address", code: "required" }]);
+  });
+});
+
 describe("mapHeaders", () => {
   it("finds columns by Thai header and reports missing required ones", () => {
     const headers = CUSTOMER_COLUMNS.map((c) => c.header).filter((h) => h !== "ที่อยู่");

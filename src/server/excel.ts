@@ -1,6 +1,6 @@
 import "server-only";
 import ExcelJS from "exceljs";
-import { mapHeaders, type Column } from "@/server/domain/imports";
+import { isExampleValue, mapHeaders, type Column } from "@/server/domain/imports";
 import { zipUncompressedSize } from "@/server/domain/zip";
 
 export const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
@@ -9,7 +9,7 @@ export const MAX_IMPORT_ROWS = 20_000;
 /** Columns whose numbers must keep leading zeros when Excel stored them as numbers. */
 const ZERO_PAD: Record<string, number> = { taxId: 13, branchCode: 5 };
 /** Columns that are identifiers: always text, even when typed as numbers. */
-const TEXT_KEYS = new Set(["taxId", "branchCode", "expressCode", "salesCode", "code", "categoryCode", "phone", "contactPhone"]);
+const TEXT_KEYS = new Set(["taxId", "branchCode", "expressCode", "salesCode", "code", "categoryCode", "phone", "contactPhone", "postalCode"]);
 
 const HEADER_FILL = "FF1F3A5F";
 const EXAMPLE_FILL = "FFEDEDED";
@@ -136,7 +136,7 @@ export async function readSheet(file: File, columns: Column[]): Promise<SheetRea
     if (Object.values(raw).every((x) => x === null || x === undefined || String(x).trim() === "")) return;
     // skip the template's example row if it was left in (every column equals the example)
     const isExample = n === headerRowNumber + 1 &&
-      columns.every((c) => index[c.key] === undefined || String(raw[c.key] ?? "").trim() === String(c.example));
+      columns.every((c) => index[c.key] === undefined || isExampleValue(raw[c.key], c));
     if (isExample) return;
     rows.push({ rowNumber: n, raw });
   });

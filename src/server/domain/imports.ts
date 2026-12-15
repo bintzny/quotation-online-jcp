@@ -7,7 +7,11 @@ export type RowError = { field: string; code: string };
 
 // ── Templates ─────────────────────────────────────────────────────────
 
-export type Column = { key: string; header: string; width: number; required?: boolean; example: string | number };
+export type Column = {
+  key: string; header: string; width: number; required?: boolean; example: string | number;
+  /** Example of templates downloaded before a change: that row must still be recognised and skipped. */
+  oldExample?: string;
+};
 
 export const CUSTOMER_COLUMNS: Column[] = [
   { key: "expressCode", header: "รหัสลูกค้า (Express)", width: 18, example: "C0001" },
@@ -16,7 +20,13 @@ export const CUSTOMER_COLUMNS: Column[] = [
   { key: "taxId", header: "เลขประจำตัวผู้เสียภาษี", width: 20, example: "0105561234560" },
   { key: "branchCode", header: "รหัสสาขา (00000 = สำนักงานใหญ่)", width: 24, example: "00000" },
   { key: "branchName", header: "ชื่อสาขา", width: 18, example: "สำนักงานใหญ่" },
-  { key: "address", header: "ที่อยู่", width: 50, required: true, example: "99 ถนนสุขุมวิท แขวงคลองเตย เขตคลองเตย กรุงเทพมหานคร 10110" },
+  {
+    key: "address", header: "ที่อยู่", width: 40, required: true, example: "99 ถนนสุขุมวิท",
+    oldExample: "99 ถนนสุขุมวิท แขวงคลองเตย เขตคลองเตย กรุงเทพมหานคร 10110",
+  },
+  { key: "subdistrict", header: "ตำบล/อำเภอ", width: 28, example: "แขวงคลองเตย เขตคลองเตย" },
+  { key: "province", header: "จังหวัด", width: 18, example: "กรุงเทพมหานคร" },
+  { key: "postalCode", header: "รหัสไปรษณีย์", width: 14, example: "10110" },
   { key: "phone", header: "โทรศัพท์", width: 16, example: "02-123-4567" },
   { key: "email", header: "อีเมล", width: 24, example: "purchase@example.com" },
   { key: "creditDays", header: "เครดิต (วัน)", width: 12, example: 30 },
@@ -61,6 +71,23 @@ const text = (v: unknown, max: number): string | null => {
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** True when a cell is the template's example (the current one or an older template's). */
+export const isExampleValue = (v: unknown, c: Column): boolean => {
+  const s = String(v ?? "").trim();
+  return s === String(c.example) || (c.oldExample !== undefined && s === c.oldExample);
+};
+
+/**
+ * One address line from the address and the separate area columns. Parts the address already ends
+ * with are not added again (files where the address was typed in full).
+ */
+function joinAddress(address: string, parts: (string | null)[]): string {
+  const area = parts.filter((p): p is string => p !== null);
+  let have = area.length;
+  while (have > 0 && !` ${address}`.endsWith(` ${area.slice(0, have).join(" ")}`)) have--;
+  return [address, ...area.slice(have)].join(" ");
+}
+
 export function parseYesNo(v: unknown, fallback: boolean): boolean | null {
   const s = String(v ?? "").trim().toLowerCase();
   if (s === "") return fallback;
@@ -100,6 +127,8 @@ export function parseCustomerRow(raw: Record<string, unknown>, rowNumber: number
   if (!name) errors.push({ field: "name", code: "required" });
   const address = text(raw.address, 1000);
   if (!address) errors.push({ field: "address", code: "required" });
+  const postalCode = text(raw.postalCode, 20);
+  if (postalCode && !/^\d{5}$/.test(postalCode)) errors.push({ field: "postalCode", code: "postalCode" });
 
   const rawTax = text(raw.taxId, 30);
   const taxId = rawTax ? normalizeTaxId(rawTax) : null;
@@ -131,7 +160,7 @@ export function parseCustomerRow(raw: Record<string, unknown>, rowNumber: number
       taxId,
       branchCode: type === "INDIVIDUAL" ? "00000" : branchCode!,
       branchName: text(raw.branchName, 120),
-      address: address!,
+      address: joinAddress(address!, [text(raw.subdistrict, 200), text(raw.province, 100), postalCode]),
       phone: text(raw.phone, 50),
       email,
       creditDays,
