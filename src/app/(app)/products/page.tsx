@@ -37,6 +37,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
   return (
     <div>
       {sp.created && <FlashToast message={t("products.created")} />}
+      {sp.deleted && <FlashToast message={t("products.deleted")} />}
       <PageHeader
         title={t("products.title")}
         actions={isAdmin ? (

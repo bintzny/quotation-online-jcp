@@ -205,7 +205,14 @@ describe("parseProductRow", () => {
   const good = { code: "opp-48", name: "เทป OPP", unit: "ม้วน", listPrice: "85", minPrice: "80" };
   it("parses prices to satang and upper-cases the code", () => {
     const r = parseProductRow(good, 2);
-    expect(r.ok && r.row).toMatchObject({ code: "OPP-48", listPriceSatang: 8500, minPriceSatang: 8000, isService: false, active: true });
+    expect(r.ok && r.row).toMatchObject({ code: "OPP-48", listPriceSatang: 8500, minPriceSatang: 8000, isService: false });
+  });
+  it("says whether the product is on sale only when the file does", () => {
+    const active = (v: object) => { const r = parseProductRow({ ...good, ...v }, 2); return r.ok ? r.row.active : "error"; };
+    expect(active({})).toBeUndefined(); // no such column
+    expect(active({ active: " " })).toBeUndefined(); // empty cell: the import keeps what the product has
+    expect(active({ active: "ใช่" })).toBe(true);
+    expect(active({ active: "ไม่ใช่" })).toBe(false);
   });
   it("requires a minimum price unless it is a service", () => {
     expect(parseProductRow({ ...good, minPrice: "" }, 2).ok).toBe(false);

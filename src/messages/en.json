@@ -457,14 +457,26 @@
     "otherUnits": "{count} more units",
     "addUnit": "Add unit",
     "editUnit": "Edit unit",
-    "deleteUnitConfirm": "Delete this unit? Quotations already issued are not affected."
+    "deleteUnitConfirm": "Delete this unit? Quotations already issued are not affected.",
+    "deleted": "Product deleted.",
+    "delete": "Delete product",
+    "deleteForever": "Delete permanently",
+    "deleteHint": "Use this for a product added by mistake or twice. It cannot be undone.",
+    "deleteBlocked": "This product cannot be deleted because it has been used in a quotation.",
+    "deleteBlockedAdvice": "To stop selling it, untick \"On sale\" in the form above and save.",
+    "deleteTitle": "Delete product permanently",
+    "deleteConfirm": "Delete product {code} \"{name}\" with all its units and prices? This cannot be undone.",
+    "deleteImportWarning": "If this product code is still in the next imported file, it will be created again. To keep it out, take it off sale instead.",
+    "errors": {
+      "inQuotations": "This product cannot be deleted because it has been used in a quotation. To stop selling it, take it off sale instead."
+    }
   },
   "imports": {
     "title": "Import from Excel",
     "customersTitle": "Import customers",
     "productsTitle": "Import products",
     "customersHint": "Import each company's Express customer file separately. Customers with the same tax ID and branch are merged into one.",
-    "productsHint": "Existing product codes are updated from the file; new codes are added. Rows with the same code but a different unit become extra units of one product (the first row is the primary unit).",
+    "productsHint": "Existing product codes are updated from the file; new codes are added. Rows with the same code but a different unit become extra units of one product (the first row is the primary unit). An empty \"เปิดขาย\" (on sale) cell leaves an existing product as it is.",
     "downloadTemplate": "Download Excel template",
     "company": "Company of this Express file",
     "file": "Excel file (.xlsx)",
@@ -1273,7 +1285,8 @@
       "product": {
         "create": "Product added",
         "update": "Product updated",
-        "update_min_price": "Minimum price changed"
+        "update_min_price": "Minimum price changed",
+        "delete": "Product deleted"
       },
       "quotation": {
         "create": "Quotation created",

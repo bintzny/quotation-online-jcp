@@ -291,7 +291,7 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
       const created = await tx.product.createManyAndReturn({
         data: c.map(({ product: v }) => ({
           code: v.code, name: v.name, nameEn: v.nameEn, categoryCode: v.categoryCode, category: v.category, unit: v.unit,
-          listPriceSatang: v.listPriceSatang, minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active,
+          listPriceSatang: v.listPriceSatang, minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active ?? true,
         })),
         select: { id: true, code: true },
       });
@@ -309,7 +309,8 @@ export async function importProductsAction(_prev: ImportResult, formData: FormDa
         where: { code: v.code },
         data: {
           name: v.name, nameEn: v.nameEn, categoryCode: v.categoryCode, category: v.category, unit: v.unit, listPriceSatang: v.listPriceSatang,
-          minPriceSatang: v.minPriceSatang, isService: v.isService, active: v.active,
+          minPriceSatang: v.minPriceSatang, isService: v.isService,
+          active: v.active, // undefined: a product that was closed stays closed
         },
       });
       await syncPrimaryUnit(tx, prev.id, v);

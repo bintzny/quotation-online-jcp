@@ -85,6 +85,28 @@ export async function updateProductAction(productId: string, _prev: FormState, f
   return { ok: true, message: "common.saved" };
 }
 
+/**
+ * Only a product that was never quoted. The database would allow more (quotation lines keep their own
+ * copy of the product), but then a draft could no longer be saved and past lines lose their product.
+ */
+export async function deleteProductAction(productId: string): Promise<FormState> {
+  const admin = await requireRole(["admin"]);
+  const error = await prisma.$transaction(async (tx) => {
+    // a quotation being saved holds a key lock on its products: wait for it, then count
+    await tx.$queryRaw`SELECT id FROM product WHERE id = ${productId} FOR UPDATE`;
+    const before = await tx.product.findUnique({ where: { id: productId }, include: { units: true } });
+    if (!before) return "common.notFound";
+    if ((await tx.quotationItem.count({ where: { productId } })) > 0) return "products.errors.inQuotations";
+    await tx.product.delete({ where: { id: productId } }); // its units go with it (cascade)
+    await writeAudit({ actorId: admin.id, action: "product.delete", entityType: "product", entityId: productId, before }, tx);
+    return null;
+  });
+  if (error) return { error };
+  revalidatePath("/products");
+  revalidatePath(`/products/${productId}`);
+  redirect("/products?deleted=1");
+}
+
 // ── Extra units (the primary unit is edited with the product itself) ──
 
 export async function saveProductUnitAction(productId: string, unitId: string | null, _prev: FormState, formData: FormData): Promise<FormState> {

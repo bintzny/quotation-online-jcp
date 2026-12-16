@@ -88,7 +88,7 @@ function joinAddress(address: string, parts: (string | null)[]): string {
   return [address, ...area.slice(have)].join(" ");
 }
 
-export function parseYesNo(v: unknown, fallback: boolean): boolean | null {
+export function parseYesNo<T>(v: unknown, fallback: T): boolean | T | null {
   const s = String(v ?? "").trim().toLowerCase();
   if (s === "") return fallback;
   if (["ใช่", "y", "yes", "true", "1", "เปิด"].includes(s)) return true;
@@ -355,7 +355,8 @@ export type ProductRow = {
   listPriceSatang: number;
   minPriceSatang: number | null;
   isService: boolean;
-  active: boolean;
+  /** undefined = empty cell or no such column: keep what the product has (a new product is on sale) */
+  active: boolean | undefined;
 };
 
 export function parseProductRow(raw: Record<string, unknown>, rowNumber: number):
@@ -373,7 +374,7 @@ export function parseProductRow(raw: Record<string, unknown>, rowNumber: number)
   if (listPriceSatang === null) errors.push({ field: "listPrice", code: "price" });
   const isService = parseYesNo(raw.isService, false);
   if (isService === null) errors.push({ field: "isService", code: "yesNo" });
-  const active = parseYesNo(raw.active, true);
+  const active = parseYesNo(raw.active, undefined);
   if (active === null) errors.push({ field: "active", code: "yesNo" });
 
   const minText = String(raw.minPrice ?? "").trim();
@@ -393,7 +394,7 @@ export function parseProductRow(raw: Record<string, unknown>, rowNumber: number)
     ok: true,
     row: {
       rowNumber, code: code!, name: name!, nameEn: text(raw.nameEn, 200), categoryCode: "categoryCode" in raw ? text(raw.categoryCode, 20) : undefined, category: text(raw.category, 60),
-      unit: unit!, listPriceSatang: listPriceSatang!, minPriceSatang, isService: isService!, active: active!,
+      unit: unit!, listPriceSatang: listPriceSatang!, minPriceSatang, isService: isService!, active: active ?? undefined,
     },
   };
 }
