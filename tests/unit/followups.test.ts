@@ -43,10 +43,11 @@ describe("who may follow up and close", () => {
     expect(canCancel(sales, q({ status: "LOST" }))).toBe(false);
   });
   it("customer contacts: recorded by the owner; read by the owner, executives and admins", () => {
-    expect(canRecordCustomerFollowup(sales, { ownerId: "s1" })).toBe(true);
-    expect(canRecordCustomerFollowup(other, { ownerId: "s1" })).toBe(false);
-    expect(canRecordCustomerFollowup(sales, { ownerId: null })).toBe(false);
-    expect(canRecordCustomerFollowup(exec, { ownerId: "e1" })).toBe(false); // not a salesperson
+    expect(canRecordCustomerFollowup(sales, { ownerId: "s1", status: "ACTIVE" })).toBe(true);
+    expect(canRecordCustomerFollowup(other, { ownerId: "s1", status: "ACTIVE" })).toBe(false);
+    expect(canRecordCustomerFollowup(sales, { ownerId: null, status: "ACTIVE" })).toBe(false);
+    expect(canRecordCustomerFollowup(sales, { ownerId: "s1", status: "DISABLED" })).toBe(false);
+    expect(canRecordCustomerFollowup(exec, { ownerId: "e1", status: "ACTIVE" })).toBe(false); // not a salesperson
     expect(canSeeCustomerFollowups(other, { ownerId: "s1" })).toBe(false);
     expect(canSeeCustomerFollowups(sales, { ownerId: null })).toBe(false); // unowned: notes of a former owner stay private
     expect(canSeeCustomerFollowups(exec, { ownerId: "s1" })).toBe(true);

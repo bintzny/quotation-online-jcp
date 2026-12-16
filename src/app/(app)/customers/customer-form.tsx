@@ -110,6 +110,7 @@ export function CustomerForm({
           {state?.duplicate && (
             <p className="rounded-lg border border-destructive/25 bg-danger-soft p-3 text-sm text-destructive" role="alert">
               {tc("duplicateJuristic", { name: state.duplicate.name, owner: state.duplicate.ownerName ?? tc("duplicateNoOwner") })}
+              {state.duplicate.disabled && ` ${tc("duplicateDisabled")}`}
             </p>
           )}
           <Field label={tc("address")} htmlFor="address" error={err("address")}>

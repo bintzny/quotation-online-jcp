@@ -98,7 +98,7 @@ describe("reminders", () => {
 });
 
 describe("who may do what", () => {
-  const c = (o: Partial<{ ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST"; dormant: boolean; ownerActive: boolean }> = {}) =>
+  const c = (o: Partial<{ ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED"; dormant: boolean; ownerActive: boolean }> = {}) =>
     ({ ownerId: "s1", status: "ACTIVE" as const, dormant: true, ownerActive: true, ...o });
   it("another salesperson may ask for an inactive or lost customer, or one whose owner left", () => {
     expect(canRequestTransfer(other, c())).toBe(true);
@@ -110,6 +110,7 @@ describe("who may do what", () => {
     expect(canRequestTransfer(sales, c())).toBe(false);
     expect(canRequestTransfer(other, c({ ownerId: null }))).toBe(false);
     expect(canRequestTransfer(other, c({ status: "PENDING_OWNER" }))).toBe(false);
+    expect(canRequestTransfer(other, c({ status: "DISABLED" }))).toBe(false);
     expect(canRequestTransfer(exec, c())).toBe(false);
   });
   it("the owner records outcomes for inactive customers and brings lost ones back", () => {

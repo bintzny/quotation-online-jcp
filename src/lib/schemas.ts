@@ -214,6 +214,10 @@ export const followupSchema = z.object({
 
 // ── Inactive customers and transfers (M6) ──
 
+export const disableCustomerSchema = z.object({
+  reason: z.string().trim().min(1, "required").max(500, "tooLong"),
+});
+
 export const transferRequestSchema = z.object({
   reason: z.string().trim().min(1, "required").max(500, "tooLong"),
 });

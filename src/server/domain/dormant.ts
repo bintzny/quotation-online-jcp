@@ -22,7 +22,7 @@ export type CustomerLostReason = (typeof CUSTOMER_LOST_REASONS)[number];
 /** Quotation statuses that move to the new owner on a transfer (not yet Won, Lost or cancelled). */
 export const OPEN_QUOTATION_STATUSES = ["DRAFT", "PENDING_APPROVAL", "APPROVED", "REJECTED", "SENT", "EXPIRED"] as const;
 
-type CustomerStatus = "ACTIVE" | "PENDING_OWNER" | "LOST";
+type CustomerStatus = "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED";
 
 // ── Dates ─────────────────────────────────────────────────────────────
 
@@ -147,7 +147,7 @@ export function canRequestTransfer(
   c: { ownerId: string | null; status: CustomerStatus; dormant: boolean; ownerActive: boolean },
 ): boolean {
   if (!isSales(viewer) || !c.ownerId || c.ownerId === viewer.id) return false;
-  if (c.status === "PENDING_OWNER") return false;
+  if (c.status === "PENDING_OWNER" || c.status === "DISABLED") return false;
   return c.dormant || c.status === "LOST" || !c.ownerActive;
 }
 

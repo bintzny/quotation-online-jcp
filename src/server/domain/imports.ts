@@ -177,7 +177,7 @@ export type ExistingCustomer = {
   key: string | null; // identityKey
   expressCodes: string[]; // codes for the importing company
   ownerId: string | null;
-  status: "ACTIVE" | "PENDING_OWNER" | "LOST";
+  status: "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED";
   candidateIds: string[];
   /** Owner was set by a person (created, transferred, chosen by a manager): imports never reopen it. */
   ownerLocked: boolean;
@@ -193,7 +193,7 @@ export type PlannedCustomer = {
   previousOwnerId: string | null; // owner before this import (existing customers)
   ownerId: string | null; // owner after import; always null while PENDING_OWNER
   ownerChanged: boolean; // owner newly set by this import (and not pending)
-  status: "ACTIVE" | "PENDING_OWNER" | "LOST";
+  status: "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED";
   becamePending: boolean;
   candidateIds: string[]; // all candidates after import (when pending)
 };
@@ -312,8 +312,9 @@ export function planCustomerImport(
       const isLocked = plan.existingId ? (locked.get(plan.existingId) ?? false) : false;
       if (!userId) {
         unknownSalesCodes.push({ row: row.rowNumber, code: row.salesCode });
-      } else if (plan.status === "LOST") {
-        // lost customers keep their owner; reassigning them is a manager decision (M6)
+      } else if (plan.status === "LOST" || plan.status === "DISABLED") {
+        // lost customers keep their owner; reassigning them is a manager decision (M6).
+        // Customers switched off by a manager stay off and unchanged too.
       } else if (plan.status === "PENDING_OWNER") {
         if (!plan.candidateIds.includes(userId)) plan.candidateIds.push(userId);
         conflict = true;

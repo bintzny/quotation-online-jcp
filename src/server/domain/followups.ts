@@ -32,8 +32,8 @@ export function canCloseQuotation(viewer: Viewer, q: Pick<QuotationRef, "ownerId
 }
 
 /** The customer's owner records general contacts with them (not tied to a quotation). */
-export function canRecordCustomerFollowup(viewer: Viewer, c: { ownerId: string | null }): boolean {
-  return c.ownerId !== null && c.ownerId === viewer.id && viewer.roles.includes("sales");
+export function canRecordCustomerFollowup(viewer: Viewer, c: { ownerId: string | null; status: string }): boolean {
+  return c.status !== "DISABLED" && c.ownerId !== null && c.ownerId === viewer.id && viewer.roles.includes("sales");
 }
 
 /** Customer-level notes: the current owner and executives/admins. */

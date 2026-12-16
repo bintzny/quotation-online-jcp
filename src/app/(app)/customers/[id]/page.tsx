@@ -4,10 +4,10 @@ import { requireUser } from "@/server/session";
 import Link from "next/link";
 import { FileTextIcon } from "lucide-react";
 import { prisma } from "@/server/db";
-import { canChangeOwner, canQuoteFor } from "@/server/domain/customers";
+import { canChangeOwner, canDisableCustomer, canQuoteFor, isUnusedCustomer } from "@/server/domain/customers";
 import { canCreateQuotation } from "@/server/domain/quotations";
 import { buttonVariants } from "@/components/ui/button";
-import { getCustomerForViewer, listAssignableOwners } from "@/server/services/customers";
+import { customerUsage, getCustomerForViewer, listAssignableOwners } from "@/server/services/customers";
 import { updateCustomerAction } from "@/server/actions/customers";
 import { PageHeader } from "@/components/page-header";
 import { FlashToast } from "@/components/flash-toast";
@@ -28,6 +28,7 @@ import { getDormantMonths } from "@/server/settings";
 import { purchaseHistory } from "@/server/services/dormant";
 import { CancelTransferRequest, RequestTransfer } from "./transfer-request";
 import { ReactivateButton } from "./reactivate-button";
+import { DisableOrDelete, EnableButton } from "./disable-delete";
 
 const qty = (milli: number) => String(milli / 1000);
 
@@ -56,6 +57,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
           return dormant ? t("dormant.noticeOther", { name: c.ownerName ?? "", months }) : t("customers.noticeOther", { name: c.ownerName ?? "" });
         case "pending": return t("customers.noticePending");
         case "unowned": return t("customers.noticeUnowned");
+        case "disabled": return t("customers.noticeDisabled");
         case "lost": return t("dormant.noticeLostOther", { name: c.ownerName ?? "" });
         default: return null;
       }
@@ -91,6 +93,8 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     manager ? prisma.quotation.count({ where: { customerId: c.id, status: { in: [...OPEN_QUOTATION_STATUSES] } } }) : Promise.resolve(0),
     manager ? prisma.customerTransferRequest.findMany({ where: { customerId: c.id, status: "PENDING" }, select: { id: true, requester: { select: { name: true } } } }) : Promise.resolve([]),
   ]);
+  const disabled = c.status === "DISABLED";
+  const usage = canDisableCustomer(viewer) ? await customerUsage(prisma, c.id) : null;
   const userName = (uid: string | null) => (uid ? data.historyNames[uid] ?? "?" : t("customers.noOwner"));
   const notice = (() => {
     switch (data.notice.kind) {
@@ -117,6 +121,16 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
         )}
       />
       {notice && <p className="rounded-lg border bg-muted/40 p-4 text-sm" role="status">{notice}</p>}
+
+      {disabled && (
+        <div className="grid gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm" role="status">
+          <p className="font-medium">
+            {t("customers.disabledBanner", { date: c.disabledAt ? format.dateTime(c.disabledAt, { dateStyle: "medium" }) : "-" })}
+          </p>
+          <p className="whitespace-pre-line break-words text-muted-foreground">{t("customers.disabledBecause", { reason: c.disabledReason ?? "-" })}</p>
+          {canDisableCustomer(viewer) && <EnableButton customerId={c.id} />}
+        </div>
+      )}
 
       {c.status === "LOST" && (
         <div className="grid gap-3 rounded-lg border border-warning/30 bg-warning-soft p-4 text-sm" role="status">
@@ -145,7 +159,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
         </div>
       )}
 
-      {!data.canEdit && <p className="text-sm text-muted-foreground">{t("customers.readOnly")}</p>}
+      {!data.canEdit && !disabled && <p className="text-sm text-muted-foreground">{t("customers.readOnly")}</p>}
 
       {/* #edit: target of the pencil button in the customer list */}
       <div id="edit" className="scroll-mt-24">
@@ -250,7 +264,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             <Link href="/customers/transfers" className="underline underline-offset-2">{t("dormant.reviewRequests")}</Link>
           </p>
         )}
-        {manager && (
+        {manager && !disabled && (
           <>
             {openQuotations > 0 && <p className="text-sm text-muted-foreground">{t("dormant.openQuotationsMove", { count: openQuotations })}</p>}
             <OwnerForm
@@ -282,6 +296,19 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
           </ul>
         )}
       </FormSection>
+
+      {usage && (!disabled || isUnusedCustomer(usage)) && (
+        <FormSection title={t(disabled ? "customers.sectionDelete" : "customers.sectionDisable")}>
+          <DisableOrDelete
+            customerId={c.id}
+            name={c.name}
+            disabled={disabled}
+            openQuotations={openQuotations}
+            canDelete={isUnusedCustomer(usage)}
+            inExpress={c.expressCodes.length > 0}
+          />
+        </FormSection>
+      )}
     </div>
   );
 }

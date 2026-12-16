@@ -123,7 +123,7 @@ export type Resolved = {
   company: Awaited<ReturnType<typeof companiesForUser>>[number];
   customer: {
     id: string; name: string; taxId: string | null; branchCode: string; branchName: string | null; address: string;
-    ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST";
+    ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED";
   };
   contact: { id: string; name: string; phone: string | null; email: string | null } | null;
   lines: ResolvedLine[];

@@ -6,16 +6,17 @@ import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
 import { writeAudit } from "@/server/audit";
 import { requireRole, requireUser, type CurrentUser } from "@/server/session";
-import { canEditCustomer, isManager, isValidThaiTaxId, type Viewer } from "@/server/domain/customers";
-import { findByIdentity, findSameTaxIdOtherBranches, findSimilarIndividuals, listAssignableOwners } from "@/server/services/customers";
+import { canEditCustomer, isManager, isUnusedCustomer, isValidThaiTaxId, statusAfterEnable, type Viewer } from "@/server/domain/customers";
+import { customerUsage, findByIdentity, findSameTaxIdOtherBranches, findSimilarIndividuals, listAssignableOwners } from "@/server/services/customers";
 import { OPEN_QUOTATION_STATUSES } from "@/server/domain/dormant";
 import { isAssignableOwner, transferCustomers } from "@/server/services/transfers";
-import { changeOwnerSchema, contactSchema, customerSchema, type CustomerInput } from "@/lib/schemas";
+import { notifyCustomer } from "@/server/notifications";
+import { changeOwnerSchema, contactSchema, customerSchema, disableCustomerSchema, type CustomerInput } from "@/lib/schemas";
 import { echoValues, zodFieldErrors, type FormState } from "./form-state";
 
 export type CustomerFormState =
   | (NonNullable<FormState> & {
-      duplicate?: { name: string; ownerName: string | null }; // juristic: blocked
+      duplicate?: { name: string; ownerName: string | null; disabled: boolean }; // juristic: blocked
       similar?: { name: string; ownerName: string | null }[]; // individual: needs confirmation
     })
   | undefined;
@@ -47,7 +48,7 @@ async function checkCustomer(d: CustomerInput, formData: FormData, before?: Befo
   if (d.taxId && !isValidThaiTaxId(d.taxId)) return { fieldErrors: { taxId: "taxIdChecksum" }, values };
   if (d.taxId) {
     const dup = await findByIdentity(d.taxId, branchCode, exceptId);
-    if (dup) return { fieldErrors: { taxId: "customerExists" }, duplicate: { name: dup.name, ownerName: dup.owner?.name ?? null }, values };
+    if (dup) return { fieldErrors: { taxId: "customerExists" }, duplicate: { name: dup.name, ownerName: dup.owner?.name ?? null, disabled: dup.status === "DISABLED" }, values };
   }
   if (d.confirmNotDuplicate) return null;
   // Possible duplicates need a confirmation — only when the identifying data is new or changed,
@@ -199,6 +200,7 @@ export async function changeOwnerAction(customerId: string, _prev: FormState, fo
     select: { id: true, ownerId: true, status: true },
   });
   if (!c) return { error: "common.notFound" };
+  if (c.status === "DISABLED") return { error: "customers.errors.disabled" };
   const wasPending = c.status === "PENDING_OWNER";
   if (c.ownerId === newOwner && !wasPending) return { ok: true, message: "common.saved" };
 
@@ -234,4 +236,110 @@ export async function changeOwnerAction(customerId: string, _prev: FormState, fo
   revalidatePath("/customers/dormant");
   revalidatePath("/quotations");
   return { ok: true, message: "common.saved" };
+}
+
+// ── Switching off, on again, and deleting (executive / admin only) ──
+
+class Refusal extends Error {
+  constructor(public state: NonNullable<FormState>) {
+    super("refused");
+  }
+}
+
+/** The customer row, locked: quotations, transfers and follow-ups take the same lock first. */
+async function lockCustomer(tx: Prisma.TransactionClient, customerId: string) {
+  await tx.$queryRaw`SELECT id FROM customer WHERE id = ${customerId} FOR UPDATE`;
+  const c = await tx.customer.findUnique({
+    where: { id: customerId },
+    include: {
+      contacts: true,
+      expressCodes: { select: { companyId: true, code: true } },
+      ownerCandidates: { select: { userId: true } },
+    },
+  });
+  if (!c) throw new Refusal({ error: "common.notFound" });
+  return c;
+}
+
+async function runOrRefuse(work: (tx: Prisma.TransactionClient) => Promise<void>): Promise<NonNullable<FormState> | null> {
+  try {
+    await prisma.$transaction(work);
+    return null;
+  } catch (e) {
+    if (e instanceof Refusal) return e.state;
+    throw e;
+  }
+}
+
+function revalidateCustomerLists(customerId: string) {
+  for (const p of ["/", "/customers", "/customers/pending", "/customers/dormant", "/customers/transfers", `/customers/${customerId}`]) revalidatePath(p);
+}
+
+/** Out of the lists and not quotable, with all history kept. Can be switched on again. */
+export async function disableCustomerAction(customerId: string, _prev: FormState, formData: FormData): Promise<FormState> {
+  const manager = await requireRole(["executive", "admin"]);
+  const parsed = disableCustomerSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error) };
+  const { reason } = parsed.data;
+  const refused = await runOrRefuse(async (tx) => {
+    const c = await lockCustomer(tx, customerId);
+    if (c.status === "DISABLED") throw new Refusal({ error: "customers.errors.disabled" });
+    // an open quotation would be left with a customer nobody may quote or follow up
+    const open = await tx.quotation.count({ where: { customerId, status: { in: [...OPEN_QUOTATION_STATUSES] } } });
+    if (open > 0) throw new Refusal({ error: "customers.errors.openQuotations" });
+    const now = new Date();
+    await tx.customer.update({
+      where: { id: customerId },
+      data: { status: "DISABLED", disabledAt: now, disabledReason: reason, nextFollowupOn: null, dormantSnoozedUntil: null },
+    });
+    // nobody can take over a customer that is switched off: close the open requests
+    const requests = await tx.customerTransferRequest.findMany({ where: { customerId, status: "PENDING" }, select: { id: true, requesterId: true } });
+    if (requests.length > 0) {
+      await tx.customerTransferRequest.updateMany({
+        where: { id: { in: requests.map((r) => r.id) } },
+        data: { status: "REJECTED", decidedById: manager.id, decidedAt: now, decisionNote: reason },
+      });
+      for (const r of requests) await notifyCustomer(tx, [r.requesterId], "TRANSFER_REJECTED", customerId, { customer: c.name, actor: manager.name, requestId: r.id });
+    }
+    await writeAudit({
+      actorId: manager.id, action: "customer.disable", entityType: "customer", entityId: customerId,
+      before: { status: c.status, nextFollowupOn: c.nextFollowupOn }, after: { status: "DISABLED", reason, rejectedRequests: requests.map((r) => r.id) },
+    }, tx);
+  });
+  if (refused) return refused;
+  revalidateCustomerLists(customerId);
+  return { ok: true, message: "customers.disabled" };
+}
+
+export async function enableCustomerAction(customerId: string): Promise<FormState> {
+  const manager = await requireRole(["executive", "admin"]);
+  const refused = await runOrRefuse(async (tx) => {
+    const c = await lockCustomer(tx, customerId);
+    if (c.status !== "DISABLED") throw new Refusal({ error: "customers.errors.notDisabled" });
+    const status = statusAfterEnable({ ownerId: c.ownerId, lostReason: c.lostReason, candidates: c.ownerCandidates.length });
+    await tx.customer.update({ where: { id: customerId }, data: { status, disabledAt: null, disabledReason: null } });
+    await writeAudit({
+      actorId: manager.id, action: "customer.enable", entityType: "customer", entityId: customerId,
+      before: { status: "DISABLED", reason: c.disabledReason }, after: { status },
+    }, tx);
+  });
+  if (refused) return refused;
+  revalidateCustomerLists(customerId);
+  return { ok: true, message: "customers.enabled" };
+}
+
+/** Only for customers added by mistake: anything with history is refused (switch it off instead). */
+export async function deleteCustomerAction(customerId: string): Promise<FormState> {
+  const manager = await requireRole(["executive", "admin"]);
+  const refused = await runOrRefuse(async (tx) => {
+    const c = await lockCustomer(tx, customerId);
+    if (!isUnusedCustomer(await customerUsage(tx, customerId))) throw new Refusal({ error: "customers.errors.hasHistory" });
+    // contacts, Express codes, candidates and owner history go with the customer (cascade)
+    await tx.notification.deleteMany({ where: { customerId } });
+    await tx.customer.delete({ where: { id: customerId } });
+    await writeAudit({ actorId: manager.id, action: "customer.delete", entityType: "customer", entityId: customerId, before: c }, tx);
+  });
+  if (refused) return refused;
+  revalidateCustomerLists(customerId);
+  redirect("/customers?deleted=1");
 }

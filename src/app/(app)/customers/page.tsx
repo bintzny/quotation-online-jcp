@@ -13,13 +13,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/empty-state";
+import { FlashToast } from "@/components/flash-toast";
 
 export async function generateMetadata() {
   const t = await getTranslations();
   return { title: t("customers.title") };
 }
 
-const SCOPES: CustomerScope[] = ["mine", "all", "unowned", "pending"];
+const SCOPES: CustomerScope[] = ["mine", "all", "unowned", "pending", "disabled"];
 
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
   const user = await requireUser();
@@ -32,13 +33,14 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   const { items, total, pageCount, scope, salesSearch, capped } = await listCustomers(viewer, { q, scope: scopeParam, page });
 
   const scopeLabel: Record<CustomerScope, string> = {
-    mine: t("customers.scopeMine"), all: t("customers.scopeAll"), unowned: t("customers.scopeUnowned"), pending: t("customers.scopePending"),
+    mine: t("customers.scopeMine"), all: t("customers.scopeAll"), unowned: t("customers.scopeUnowned"), pending: t("customers.scopePending"), disabled: t("customers.scopeDisabled"),
   };
   // Salespeople have no "all" tab: other people's customers are only found by searching.
-  const visibleScopes = isManager(viewer) ? SCOPES : SCOPES.filter((s) => s !== "pending" && s !== "all");
+  const visibleScopes = isManager(viewer) ? SCOPES : SCOPES.filter((s) => s !== "pending" && s !== "all" && s !== "disabled");
 
   return (
     <div>
+      {sp.deleted && <FlashToast message={t("customers.deleted")} />}
       <PageHeader
         title={t("customers.title")}
         actions={
@@ -110,6 +112,8 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
                   <TableCell>
                     {c.status === "PENDING_OWNER" ? (
                       <Badge variant="destructive">{t("customers.statusPending")}</Badge>
+                    ) : c.status === "DISABLED" ? (
+                      <Badge variant="outline" className="text-muted-foreground">{t("customers.statusDisabled")}</Badge>
                     ) : c.status === "LOST" ? (
                       <Badge variant="outline">{t("customers.statusLost")}</Badge>
                     ) : (

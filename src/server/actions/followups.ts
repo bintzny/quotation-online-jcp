@@ -95,7 +95,7 @@ export async function recordCustomerFollowupAction(customerId: string, _prev: Fo
   const months = outcome ? await getDormantMonths() : 0;
   try {
     await prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<{ ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST"; lastPurchaseDate: Date | null; createdAt: Date }[]>`
+      const rows = await tx.$queryRaw<{ ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED"; lastPurchaseDate: Date | null; createdAt: Date }[]>`
         SELECT "ownerId", status::text AS status, "lastPurchaseDate", "createdAt" FROM customer WHERE id = ${customerId} FOR UPDATE`;
       const c = rows[0];
       if (!c) throw new Refusal({ error: "common.notFound" });

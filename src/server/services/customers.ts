@@ -1,14 +1,14 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/server/db";
-import { canEditCustomer, canViewCustomer, isManager, normalizePersonName, normalizePhone, ownershipNotice, type Viewer } from "@/server/domain/customers";
+import { canEditCustomer, canViewCustomer, isManager, normalizePersonName, normalizePhone, ownershipNotice, type CustomerUsage, type Viewer } from "@/server/domain/customers";
 
 // Customer queries always take the viewer, so what a salesperson can read is decided here,
 // on the server, never by the page.
 
 export const PAGE_SIZE = 50;
 
-export type CustomerScope = "mine" | "all" | "unowned" | "pending";
+export type CustomerScope = "mine" | "all" | "unowned" | "pending" | "disabled";
 
 /** Salespeople see other people's customers only through a search, at most this many rows. */
 export const SALES_SEARCH_LIMIT = 20;
@@ -27,7 +27,7 @@ export async function listCustomers(
   let scope: CustomerScope = opts.scope ?? (manager ? "all" : "mine");
   if (!manager) {
     if (q) scope = "all";
-    else if (scope === "all" || scope === "pending") scope = "mine";
+    else if (scope === "all" || scope === "pending" || scope === "disabled") scope = "mine";
   }
   const salesSearch = !manager && !!q;
   const page = salesSearch ? 1 : Math.max(1, opts.page ?? 1);
@@ -39,6 +39,10 @@ export async function listCustomers(
   if (scope === "mine") where.ownerId = viewer.id;
   if (scope === "unowned") Object.assign(where, { ownerId: null, status: "ACTIVE" });
   if (scope === "pending") where.status = "PENDING_OWNER";
+  if (scope === "disabled") where.status = "DISABLED";
+  // Switched-off customers are out of the everyday lists, but a search still finds them (with their
+  // status), so nobody adds the same customer again.
+  if ((scope === "mine" || scope === "all") && !q) where.status = { not: "DISABLED" };
   if (manager && opts.ownerId) where.ownerId = opts.ownerId;
   if (q) {
     const digits = q.replace(/[\s-]/g, "");
@@ -143,11 +147,22 @@ export async function getCustomerForViewer(viewer: Viewer, id: string) {
   };
 }
 
+/** Everything that ties the customer to the past (see isUnusedCustomer). */
+export async function customerUsage(db: Prisma.TransactionClient, customerId: string): Promise<CustomerUsage> {
+  const [quotations, followups, sales, requests] = [
+    await db.quotation.count({ where: { customerId } }),
+    await db.followup.count({ where: { customerId } }),
+    await db.customerExpressSale.count({ where: { customerId } }),
+    await db.customerTransferRequest.count({ where: { customerId } }),
+  ];
+  return { quotations, followups, sales, requests };
+}
+
 /** Existing customer with the same tax ID + branch (juristic duplicate check). */
 export async function findByIdentity(taxId: string, branchCode: string, exceptId?: string) {
   const c = await prisma.customer.findUnique({
     where: { taxId_branchCode: { taxId, branchCode } },
-    select: { id: true, name: true, owner: { select: { name: true } } },
+    select: { id: true, name: true, status: true, owner: { select: { name: true } } },
   });
   return c && c.id !== exceptId ? c : null;
 }

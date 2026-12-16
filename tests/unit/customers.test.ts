@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  canEditCustomer, canQuoteFor, canViewCustomer, isValidThaiTaxId, normalizeBranchCode,
-  normalizePersonName, normalizePhone, normalizeTaxId, ownershipNotice, type Viewer,
+  canDisableCustomer, canEditCustomer, canQuoteFor, canViewCustomer, isUnusedCustomer, isValidThaiTaxId, normalizeBranchCode,
+  normalizePersonName, normalizePhone, normalizeTaxId, ownershipNotice, statusAfterEnable, type Viewer,
 } from "@/server/domain/customers";
 
 const sales: Viewer = { id: "s1", roles: ["sales"] };
@@ -75,5 +75,28 @@ describe("customer access", () => {
     expect(ownershipNotice(sales, pending).kind).toBe("pending");
     expect(ownershipNotice(sales, unowned).kind).toBe("unowned");
     expect(ownershipNotice(sales, own).kind).toBe("own");
+  });
+  it("a switched-off customer cannot be quoted, or edited by its owner; only managers switch", () => {
+    const off = { ownerId: "s1", status: "DISABLED" as const };
+    expect(canQuoteFor(sales, off)).toBe(false);
+    expect(canQuoteFor(sales, { ownerId: null, status: "DISABLED" })).toBe(false);
+    expect(canViewCustomer(sales, { ownerId: null, status: "DISABLED" })).toBe(false);
+    expect(canViewCustomer(sales, off)).toBe(true);
+    expect(canEditCustomer(sales, off)).toBe(false);
+    expect(canEditCustomer(exec, off)).toBe(true);
+    expect(ownershipNotice(sales, off).kind).toBe("disabled");
+    expect(canDisableCustomer(sales)).toBe(false);
+    expect(canDisableCustomer(exec)).toBe(true);
+  });
+  it("only a customer without any history counts as unused", () => {
+    const none = { quotations: 0, followups: 0, sales: 0, requests: 0 };
+    expect(isUnusedCustomer(none)).toBe(true);
+    for (const k of Object.keys(none)) expect(isUnusedCustomer({ ...none, [k]: 1 })).toBe(false);
+  });
+  it("switching on again restores the earlier status", () => {
+    expect(statusAfterEnable({ ownerId: "s1", lostReason: null, candidates: 0 })).toBe("ACTIVE");
+    expect(statusAfterEnable({ ownerId: null, lostReason: null, candidates: 0 })).toBe("ACTIVE");
+    expect(statusAfterEnable({ ownerId: null, lostReason: null, candidates: 2 })).toBe("PENDING_OWNER");
+    expect(statusAfterEnable({ ownerId: "s1", lostReason: "OTHER", candidates: 0 })).toBe("LOST");
   });
 });

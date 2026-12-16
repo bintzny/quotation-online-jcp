@@ -161,6 +161,13 @@ describe("planCustomerImport", () => {
     expect(plan.customers[0].candidateIds.sort()).toEqual(["u1", "u2"]);
   });
 
+  it("leaves a customer switched off by a manager as it is", () => {
+    const existing: ExistingCustomer[] = [
+      { id: "c1", key: "0105561234560:00000", expressCodes: [], ownerId: null, status: "DISABLED", candidateIds: [], ownerLocked: false },
+    ];
+    const plan = planCustomerImport(rows({ salesCode: "S001" }, { salesCode: "S002" }), existing, users);
+    expect(plan.customers[0]).toMatchObject({ existingId: "c1", status: "DISABLED", ownerId: null, ownerChanged: false, becamePending: false });
+  });
   it("does not reopen an owner chosen by a person; reports a mismatch instead", () => {
     const existing: ExistingCustomer[] = [
       { id: "c1", key: "0105561234560:00000", expressCodes: [], ownerId: "u2", status: "ACTIVE", candidateIds: [], ownerLocked: true },

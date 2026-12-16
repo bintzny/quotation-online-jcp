@@ -2,7 +2,8 @@
 import { hasAnyRole, type Role } from "./roles";
 
 export type Viewer = { id: string; roles: readonly Role[] };
-export type CustomerRef = { ownerId: string | null; status: "ACTIVE" | "PENDING_OWNER" | "LOST" };
+export type CustomerStatus = "ACTIVE" | "PENDING_OWNER" | "LOST" | "DISABLED";
+export type CustomerRef = { ownerId: string | null; status: CustomerStatus };
 
 // ── Identity ──────────────────────────────────────────────────────────
 
@@ -71,7 +72,26 @@ export function canViewCustomer(viewer: Viewer, c: CustomerRef): boolean {
 }
 
 export function canEditCustomer(viewer: Viewer, c: CustomerRef): boolean {
-  return isManager(viewer) || c.ownerId === viewer.id;
+  if (isManager(viewer)) return true;
+  return c.ownerId === viewer.id && c.status !== "DISABLED";
+}
+
+/** Switching a customer off or on again, and deleting one that was never used. */
+export function canDisableCustomer(viewer: Viewer): boolean {
+  return isManager(viewer);
+}
+
+/** What ties a customer to the past. Deleting is only for customers with none of it. */
+export type CustomerUsage = { quotations: number; followups: number; sales: number; requests: number };
+
+export function isUnusedCustomer(u: CustomerUsage): boolean {
+  return u.quotations + u.followups + u.sales + u.requests === 0;
+}
+
+/** Switching a customer on again puts it back where it was before. */
+export function statusAfterEnable(c: { ownerId: string | null; lostReason: string | null; candidates: number }): Exclude<CustomerStatus, "DISABLED"> {
+  if (c.lostReason) return "LOST";
+  return c.ownerId === null && c.candidates > 0 ? "PENDING_OWNER" : "ACTIVE";
 }
 
 export function canChangeOwner(viewer: Viewer): boolean {
@@ -83,9 +103,11 @@ export type OwnershipNotice =
   | { kind: "unowned" }
   | { kind: "pending" } // waiting for an executive/admin to choose the owner
   | { kind: "other" } // owned by someone else: only the owner's name may be shown
-  | { kind: "lost" };
+  | { kind: "lost" }
+  | { kind: "disabled" }; // switched off by a manager
 
 export function ownershipNotice(viewer: Viewer, c: CustomerRef): OwnershipNotice {
+  if (c.status === "DISABLED") return { kind: "disabled" };
   if (c.status === "PENDING_OWNER") return { kind: "pending" };
   if (c.status === "LOST") return { kind: "lost" };
   if (c.ownerId === null) return { kind: "unowned" };
