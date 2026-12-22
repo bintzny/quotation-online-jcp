@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CUSTOMER_COLUMNS, groupProductRows, mapHeaders, parseCustomerRow, parseProductRow, planCustomerImport, type ExistingCustomer,
 } from "@/server/domain/imports";
+import { productSchema } from "@/lib/schemas";
 import { formatSatang, parseBahtToSatang, satangToInput } from "@/server/domain/money";
 
 describe("money", () => {
@@ -213,6 +214,18 @@ describe("parseProductRow", () => {
     expect(active({ active: " " })).toBeUndefined(); // empty cell: the import keeps what the product has
     expect(active({ active: "ใช่" })).toBe(true);
     expect(active({ active: "ไม่ใช่" })).toBe(false);
+  });
+  it("accepts the special characters used in Express codes, and only those", () => {
+    for (const code of ["OPP*48", "#A100", "(N)TAPE@1", "*X", "@B", "A.1_2/3-4"]) {
+      const r = parseProductRow({ ...good, code: ` ${code.toLowerCase()} ` }, 2);
+      expect(r.ok && r.row.code).toBe(code);
+      expect(productSchema.shape.code.safeParse(code).success).toBe(true); // the product form has the same rule
+    }
+    for (const code of ["A B", "A+B", "เทป", "-A", "A&B", "=A"]) {
+      const r = parseProductRow({ ...good, code }, 2);
+      expect(!r.ok && r.errors.map((e) => e.code)).toEqual(["productCode"]);
+      expect(productSchema.shape.code.safeParse(code).success).toBe(false);
+    }
   });
   it("requires a minimum price unless it is a service", () => {
     expect(parseProductRow({ ...good, minPrice: "" }, 2).ok).toBe(false);

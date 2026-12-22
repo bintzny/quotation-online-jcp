@@ -197,6 +197,21 @@ try {
   check("…a new product is on sale unless the file says no", (await byCode("SMK-NEW"))?.active === true && (await byCode("SMK-NEWOFF"))?.active === false);
   check("…a deleted product still in the file is created again, as the dialog warned", (await byCode("SMK-MISTAKE"))?.active === true);
 
+  // ── codes with the special characters used in Express ──
+  const odd = ["OPP*48", "#A100", "(N)TAPE@1", "*X"];
+  check("import of codes with ( ) @ * #", !!(await importProducts(ad, await productFile("codes.xlsx", [...odd, "BAD+1"].map((c) => [c, 85])))));
+  check("…creates them as written and skips a code with another character", (await Promise.all(odd.map(byCode))).every(Boolean) && !(await byCode("BAD+1")));
+  for (const c of odd) {
+    await open(sa, "/products?q=" + encodeURIComponent(c));
+    const codes = await sa.evaluate(() => [...document.querySelectorAll("tbody tr td:first-child")].map((x) => x.innerText.trim()));
+    check(`…a search for ${c} finds just that product`, codes.length === 1 && codes[0] === c, codes.join(" "));
+  }
+  await open(ad, `/products/${(await byCode("#A100")).id}`);
+  await ad.click("input[name=code]", { count: 3 });
+  await ad.type("input[name=code]", "#a(100)*@");
+  await click(ad, "บันทึก");
+  check("the product form accepts them too", !!(await until(() => byCode("#A(100)*@"))), (await db.query("select code from product where code like '#%'")).rows.map((r) => r.code).join(" "));
+
   await ad.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   await open(ad, "/products/p-closed");
   check("on a phone nothing overflows", await ad.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

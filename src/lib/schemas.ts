@@ -1,3 +1,4 @@
+import { PRODUCT_CODE } from "@/lib/product-code";
 import { z } from "zod";
 
 // Shared validation. Error messages are translation keys under "validation" / "auth" / "users".
@@ -130,7 +131,7 @@ export const changeOwnerSchema = z.object({
 
 export const productSchema = z
   .object({
-    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9._/-]*$/, "productCode").max(40, "tooLong"),
+    code: z.string().trim().toUpperCase().regex(PRODUCT_CODE, "productCode").max(40, "tooLong"),
     name: z.string().trim().min(1, "required").max(200, "tooLong"),
     nameEn: optionalText(200),
     categoryCode: optionalText(20),

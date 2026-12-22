@@ -1,5 +1,6 @@
 // Excel import rules: template columns, row validation and the customer merge plan.
 // Pure functions — the server action reads the file and applies the plan.
+import { PRODUCT_CODE } from "@/lib/product-code";
 import { isValidThaiTaxId, identityKey, normalizeBranchCode, normalizeTaxId } from "./customers";
 import { parseBahtToSatang } from "./money";
 
@@ -364,7 +365,7 @@ export function parseProductRow(raw: Record<string, unknown>, rowNumber: number)
   const errors: RowError[] = [];
   const code = text(raw.code, 40)?.toUpperCase() ?? null;
   if (!code) errors.push({ field: "code", code: "required" });
-  else if (!/^[A-Z0-9][A-Z0-9._/-]*$/.test(code)) errors.push({ field: "code", code: "productCode" });
+  else if (!PRODUCT_CODE.test(code)) errors.push({ field: "code", code: "productCode" });
   const name = text(raw.name, 200);
   if (!name) errors.push({ field: "name", code: "required" });
   const unit = text(raw.unit, 30);

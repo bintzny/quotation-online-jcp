@@ -273,7 +273,7 @@
     "taxIdRequired": "A juristic customer must have a tax ID.",
     "taxIdChecksum": "This tax ID is not valid (check digit mismatch).",
     "customerExists": "This customer already exists.",
-    "productCode": "Product codes may contain only letters, digits and . _ / -",
+    "productCode": "Product codes may contain only letters, digits and . _ / - ( ) @ * #",
     "price": "Enter a non-negative number with at most 2 decimals.",
     "minPriceRequired": "A minimum price is required unless the item is a service.",
     "minAboveList": "The minimum price cannot be higher than the list price.",
